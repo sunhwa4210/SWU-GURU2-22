@@ -10,6 +10,7 @@ import javax.inject.Singleton
 @Singleton
 class VideoRepository @Inject constructor(
     private val youTubeApi: YouTubeApi,
+    private val learningRecordRepository: LearningRecordRepository,
 ) {
     suspend fun searchByHobby(
         hobbyId: String,
@@ -26,7 +27,7 @@ class VideoRepository @Inject constructor(
         val apiKey = BuildConfig.YOUTUBE_API_KEY
         if (apiKey.isBlank()) throw MissingYouTubeApiKeyException()
 
-        return youTubeApi.search(
+        val videos = youTubeApi.search(
             query = query,
             apiKey = apiKey,
             maxResults = maxResults.coerceIn(1, MAX_RESULTS_LIMIT),
@@ -42,6 +43,22 @@ class VideoRepository @Inject constructor(
                     description = item.snippet.description,
                 )
             }
+        runCatching { learningRecordRepository.saveSearchResults(videos) }
+        return videos
+    }
+
+    suspend fun saveSelected(
+        video: YouTubeVideo,
+        hobbyId: String,
+        weekNumber: Int,
+        sessionId: Long,
+    ) {
+        learningRecordRepository.saveSelectedVideo(
+            video,
+            hobbyId,
+            weekNumber,
+            sessionId,
+        )
     }
 
     private companion object {

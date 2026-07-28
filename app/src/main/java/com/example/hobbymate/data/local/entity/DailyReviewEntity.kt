@@ -14,6 +14,7 @@ data class DailyReviewEntity(
     val note: String,
     val hardPart: String,
     val satisfaction: Int,
+    val challengeTagId: Long? = null,
     val completedSteps: Int,
     val totalSteps: Int,
     val currentStage: String,

@@ -3,6 +3,7 @@ package com.example.hobbymate.ui.guide
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.hobbymate.data.repository.ReviewRepository
+import com.example.hobbymate.data.repository.GuideRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class RoadmapViewModel @Inject constructor(
     private val reviewRepository: ReviewRepository,
+    private val guideRepository: GuideRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RoadmapUiState())
@@ -29,6 +31,7 @@ class RoadmapViewModel @Inject constructor(
             reviewRepository.observeAllDailyReviews(hobbyId).collect { reviews ->
                 _uiState.value = RoadmapUiState(
                     reviews = reviews,
+                    guidePlan = guideRepository.getStoredGuidePlan(hobbyId),
                     isLoading = false,
                 )
             }

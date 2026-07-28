@@ -16,11 +16,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.hobbymate.R
+import com.example.hobbymate.data.repository.CatalogRepository
 import com.example.hobbymate.databinding.FragmentSessionListBinding
 import com.example.hobbymate.databinding.ItemYoutubeVideoBinding
-import com.example.hobbymate.model.HobbyVideoTags
 import com.example.hobbymate.model.YouTubeVideo
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -32,9 +33,11 @@ class SessionListFragment : Fragment() {
     private var selectedVideoId: String? = null
     private var currentVideos: List<YouTubeVideo> = emptyList()
 
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
+
     private val hobbyId: String
-        get() = arguments?.getString(ARG_HOBBY_ID)
-            ?: HobbyVideoTags.DEFAULT_HOBBY_ID
+        get() = arguments?.getString(ARG_HOBBY_ID).orEmpty()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -46,25 +49,23 @@ class SessionListFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.buttonBack.text = ""
+        binding.buttonHome.text = ""
+        binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
+        binding.buttonHome.setOnClickListener { navigateHome() }
         selectedVideoId = savedInstanceState?.getString(KEY_SELECTED_VIDEO_ID)
 
-        val hobby = HobbyVideoTags.get(hobbyId)
-        binding.textSessionListTitle.text = getString(
-            R.string.session_list_title_format,
-            hobby.displayName,
-            arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
-        )
-        binding.textVideoKeyword.text = getString(
-            R.string.video_keyword_format,
-            hobby.searchTags.joinToString(" · "),
-        )
-        binding.buttonRetryVideos.setOnClickListener {
-            viewModel.searchVideosForHobby(hobbyId)
-        }
+        configureVideoSearch(savedInstanceState == null)
         binding.buttonOpenToday.setOnClickListener {
             val selectedVideo = currentVideos.firstOrNull {
                 it.videoId == selectedVideoId
             } ?: return@setOnClickListener
+            viewModel.saveSelectedVideo(
+                selectedVideo,
+                hobbyId,
+                arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
+                arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
+            )
             findNavController().navigate(
                 R.id.action_sessionListFragment_to_dailyGuideFragment,
                 bundleOf(
@@ -75,19 +76,51 @@ class SessionListFragment : Fragment() {
                     ARG_VIDEO_CHANNEL to selectedVideo.channelName,
                     ARG_HOBBY_ID to hobbyId,
                     ARG_HOBBY_GOAL to arguments?.getString(ARG_HOBBY_GOAL).orEmpty(),
-                    ARG_WEEK_NUMBER to (
-                        arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1
-                        ),
-                    ARG_SESSIONS_PER_WEEK to (
-                        arguments?.getInt(ARG_SESSIONS_PER_WEEK, 5) ?: 5
-                        ),
+                    ARG_WEEK_NUMBER to
+                        (arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1),
+                    ARG_SESSIONS_PER_WEEK to
+                        (arguments?.getInt(ARG_SESSIONS_PER_WEEK, 5) ?: 5),
+                    ARG_SESSION_ID to
+                        (arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L),
+                    ARG_DAY_NUMBER to
+                        (arguments?.getInt(ARG_DAY_NUMBER, 1) ?: 1),
                 ),
             )
         }
 
         observeVideos()
-        if (savedInstanceState == null) {
-            viewModel.searchVideosForHobby(hobbyId)
+    }
+
+    private fun configureVideoSearch(searchImmediately: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val hobby = catalogRepository.hobby(hobbyId)
+            val hobbyName = hobby?.name ?: hobbyId.removePrefix("hobby_")
+            val searchTags = (listOf(hobbyName) + hobby?.targetTags.orEmpty())
+                .filter(String::isNotBlank)
+                .distinct()
+            val baseQuery = searchTags.joinToString(" ")
+            val weekTheme = arguments?.getString(ARG_WEEK_THEME).orEmpty()
+            val videoQuery = listOf(baseQuery, weekTheme)
+                .filter(String::isNotBlank)
+                .joinToString(" ")
+
+            binding.textSessionListTitle.text = getString(
+                R.string.session_list_title_format,
+                hobbyName,
+                arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
+            )
+            binding.textVideoKeyword.text = getString(
+                R.string.video_keyword_format,
+                listOf(searchTags.joinToString(" · "), weekTheme)
+                    .filter(String::isNotBlank)
+                    .joinToString(" · "),
+            )
+            binding.buttonRetryVideos.setOnClickListener {
+                viewModel.searchVideos(videoQuery, baseQuery)
+            }
+            if (searchImmediately) {
+                viewModel.searchVideos(videoQuery, baseQuery)
+            }
         }
     }
 
@@ -115,9 +148,9 @@ class SessionListFragment : Fragment() {
             !state.isLoading && (state.errorMessage != null || currentVideos.isEmpty())
         binding.textVideoStatus.text =
             state.errorMessage ?: getString(R.string.video_search_empty)
-        binding.buttonRetryVideos.isVisible = !state.isLoading && state.errorMessage != null
+        binding.buttonRetryVideos.isVisible =
+            !state.isLoading && (state.errorMessage != null || currentVideos.isEmpty())
         binding.buttonOpenToday.isEnabled = !state.isLoading && selectedVideoId != null
-
         renderVideoItems(currentVideos)
     }
 
@@ -163,6 +196,17 @@ class SessionListFragment : Fragment() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun navigateHome() {
+        if (!findNavController().popBackStack(R.id.homeFragment, false)) {
+            findNavController().navigate(R.id.homeFragment)
+        }
+    }
+
+    override fun onDestroyView() {
+        _binding = null
+        super.onDestroyView()
+    }
+
     private companion object {
         const val ARG_HOBBY_ID = "hobbyId"
         const val ARG_VIDEO_ID = "videoId"
@@ -172,12 +216,10 @@ class SessionListFragment : Fragment() {
         const val ARG_VIDEO_CHANNEL = "videoChannel"
         const val ARG_HOBBY_GOAL = "hobbyGoal"
         const val ARG_WEEK_NUMBER = "weekNumber"
+        const val ARG_WEEK_THEME = "weekTheme"
         const val ARG_SESSIONS_PER_WEEK = "sessionsPerWeek"
+        const val ARG_SESSION_ID = "sessionId"
+        const val ARG_DAY_NUMBER = "dayNumber"
         const val KEY_SELECTED_VIDEO_ID = "selected_video_id"
-    }
-
-    override fun onDestroyView() {
-        _binding = null
-        super.onDestroyView()
     }
 }

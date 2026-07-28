@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/weekCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -44,14 +45,29 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/textWeekSessions"
+    <LinearLayout
+        android:id="@+id/weekSessionContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="44dp"
         android:layout_marginTop="13dp"
-        android:lineSpacingExtra="7dp"
-        android:textColor="@color/on_surface_variant"
-        android:textSize="12sp"
+        android:orientation="vertical"
         android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonWeeklyReview"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginStart="44dp"
+        android:layout_marginTop="9dp"
+        android:gravity="center"
+        android:text="주간 리뷰 보기"
+        android:textColor="@color/primary"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:icon="@drawable/ic_weekly_review"
+        app:iconGravity="textStart"
+        app:iconTint="@color/primary"
+        app:strokeColor="@color/primary" />
 </LinearLayout>

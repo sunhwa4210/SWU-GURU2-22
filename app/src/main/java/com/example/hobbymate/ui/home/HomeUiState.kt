@@ -5,7 +5,7 @@ import com.example.hobbymate.model.DailyReview
 import com.example.hobbymate.model.HobbyProfile
 
 data class HomeUiState(
-    val activeGuide: ActiveGuideConfig? = null,
+    val activeGuides: List<ActiveGuideConfig> = emptyList(),
     val activeReviews: List<DailyReview> = emptyList(),
     val selectedHobbies: List<HobbyProfile> = emptyList(),
     val recommendations: List<HobbyProfile> = emptyList(),

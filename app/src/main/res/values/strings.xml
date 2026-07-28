@@ -42,7 +42,6 @@
     <string name="current_level">현재 수준</string>
     <string name="beginner">처음이에요</string>
     <string name="goal">목표</string>
-    <string name="sample_goal">3개월 안에 V3 문제 완등하기</string>
     <string name="goal_hint">이 취미로 이루고 싶은 목표</string>
     <string name="goal_required">목표를 입력해 주세요.</string>
     <string name="duration_weeks">진행 기간(주)</string>

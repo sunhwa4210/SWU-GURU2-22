@@ -47,12 +47,22 @@ class DailyGuideFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.buttonBack.text = ""
+        binding.buttonHome.text = ""
+        binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
+        binding.buttonHome.setOnClickListener { navigateHome() }
         val videoId = arguments?.getString(ARG_VIDEO_ID).orEmpty()
         val videoTitle = arguments?.getString(ARG_VIDEO_TITLE).orEmpty()
         val thumbnailUrl = arguments?.getString(ARG_VIDEO_THUMBNAIL_URL).orEmpty()
         val hobbyId = arguments?.getString(ARG_HOBBY_ID).orEmpty()
             .ifBlank { HobbyProfileCatalog.DEFAULT_HOBBY_ID }
         val hobby = HobbyProfileCatalog.get(hobbyId)
+        viewModel.setPersistenceContext(
+            videoId = videoId,
+            hobbyId = hobbyId,
+            weekNumber = arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
+            sessionId = arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
+        )
         val displayVideoTitle = videoTitle.asPlainText()
 
         binding.textSelectedVideoTitle.isVisible = videoTitle.isNotBlank()
@@ -86,7 +96,10 @@ class DailyGuideFragment : Fragment() {
             findNavController().navigate(
                 R.id.action_dailyGuideFragment_to_dailyReviewFragment,
                 Bundle().apply {
-                    putLong(ARG_SESSION_ID, 1L)
+                    putLong(
+                        ARG_SESSION_ID,
+                        arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
+                    )
                     putString(ARG_REVIEW_TITLE, checklist.title)
                     putInt(ARG_ACTUAL_MINUTES, viewModel.actualMinutes())
                     putInt(ARG_COMPLETED_STEPS, state.completedStepCount)
@@ -216,6 +229,12 @@ class DailyGuideFragment : Fragment() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun navigateHome() {
+        if (!findNavController().popBackStack(R.id.homeFragment, false)) {
+            findNavController().navigate(R.id.homeFragment)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupYouTubePlayer(videoId: String) {

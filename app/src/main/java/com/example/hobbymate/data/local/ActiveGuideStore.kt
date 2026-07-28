@@ -46,6 +46,12 @@ class ActiveGuideStore @Inject constructor(
 
     fun get(): ActiveGuideConfig? = _activeGuide.value
 
+    fun remove(hobbyId: String) {
+        if (_activeGuide.value?.hobbyId != hobbyId) return
+        preferences.edit().clear().apply()
+        _activeGuide.value = null
+    }
+
     private fun load(): ActiveGuideConfig? {
         val hobbyId = preferences.getString(KEY_HOBBY_ID, null) ?: return null
         return ActiveGuideConfig(

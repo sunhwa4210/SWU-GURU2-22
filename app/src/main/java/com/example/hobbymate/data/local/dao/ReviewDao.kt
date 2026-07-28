@@ -25,6 +25,9 @@ interface ReviewDao {
     )
     fun observeAllDailyReviews(hobbyId: String): Flow<List<DailyReviewEntity>>
 
+    @Query("SELECT * FROM daily_reviews ORDER BY createdAt ASC")
+    fun observeEveryDailyReview(): Flow<List<DailyReviewEntity>>
+
     @Query(
         "SELECT * FROM weekly_reviews " +
             "WHERE guideId = :guideId AND weekNumber = :weekNumber LIMIT 1",
@@ -36,4 +39,10 @@ interface ReviewDao {
 
     @Upsert
     suspend fun upsertWeeklyReview(review: WeeklyReviewEntity)
+
+    @Query("DELETE FROM daily_reviews WHERE hobbyId = :hobbyId")
+    suspend fun deleteDailyReviews(hobbyId: String)
+
+    @Query("DELETE FROM weekly_reviews WHERE guideId IN (SELECT id FROM guides WHERE hobbyId = :hobbyId)")
+    suspend fun deleteWeeklyReviews(hobbyId: String)
 }

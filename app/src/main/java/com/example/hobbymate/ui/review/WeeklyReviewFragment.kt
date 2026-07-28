@@ -52,6 +52,10 @@ class WeeklyReviewFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.buttonBack.text = ""
+        binding.buttonHome.text = ""
+        binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
+        binding.buttonHome.setOnClickListener { navigateHome() }
         val hobby = HobbyProfileCatalog.get(hobbyId)
         binding.textWeeklyContext.text = getString(
             R.string.weekly_context_format,
@@ -157,6 +161,12 @@ class WeeklyReviewFragment : Fragment() {
                 .load(Uri.parse(uri))
                 .centerCrop()
                 .into(image)
+        }
+    }
+
+    private fun navigateHome() {
+        if (!findNavController().popBackStack(R.id.homeFragment, false)) {
+            findNavController().navigate(R.id.homeFragment)
         }
     }
 

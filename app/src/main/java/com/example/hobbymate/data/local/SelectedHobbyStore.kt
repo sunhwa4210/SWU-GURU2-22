@@ -39,6 +39,15 @@ class SelectedHobbyStore @Inject constructor(
 
     fun hasSelection(): Boolean = _selectedHobbyIds.value.isNotEmpty()
 
+    fun remove(hobbyId: String) {
+        val updated = _selectedHobbyIds.value.filterNot { it == hobbyId }
+        preferences.edit()
+            .putString(KEY_HOBBY_ID, updated.firstOrNull())
+            .putString(KEY_HOBBY_IDS, updated.joinToString(SEPARATOR))
+            .apply()
+        _selectedHobbyIds.value = updated
+    }
+
     private fun persist(hobbyIds: List<String>, primaryHobbyId: String) {
         preferences.edit()
             .putString(KEY_HOBBY_ID, primaryHobbyId)

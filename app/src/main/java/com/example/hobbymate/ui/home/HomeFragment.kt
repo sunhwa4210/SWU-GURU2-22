@@ -24,6 +24,7 @@ import com.example.hobbymate.model.ActiveGuideConfig
 import com.example.hobbymate.model.HobbyProfile
 import com.example.hobbymate.model.HobbyProfileCatalog
 import com.example.hobbymate.ui.common.renderHobbyIcon
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -61,7 +62,8 @@ class HomeFragment : Fragment() {
     }
 
     private fun render(state: HomeUiState) {
-        val guide = state.activeGuide
+        val guides = state.activeGuides
+        val guide = guides.firstOrNull()
         binding.activeGuideCard.isVisible = guide != null
         binding.emptyGuideCard.isVisible = guide == null
         binding.activeGuideCard.setOnClickListener(
@@ -91,16 +93,25 @@ class HomeFragment : Fragment() {
                 progress.overallPercent,
                 true,
             )
+        }
+        guides.forEach { activeGuide ->
+            val profile = HobbyProfileCatalog.get(activeGuide.hobbyId)
+            val reviews = state.activeReviews.filter { it.hobbyId == activeGuide.hobbyId }
+            val progress = GuideProgressCalculator.calculate(
+                reviews = reviews,
+                durationWeeks = activeGuide.durationWeeks,
+                sessionsPerWeek = activeGuide.sessionsPerWeek,
+            )
             addProgressCard(
                 profile = profile,
-                guide = guide,
+                guide = activeGuide,
                 currentWeek = progress.currentWeek,
                 completedThisWeek = progress.completedSessionsThisWeek,
                 progressPercent = progress.overallPercent,
             )
-            completeGridRow(binding.selectedHobbyContainer)
         }
-        val activeHobbyCount = if (guide == null) 0 else 1
+        completeGridRow(binding.selectedHobbyContainer)
+        val activeHobbyCount = guides.size
         binding.textSelectedHobbiesHeader.isVisible = activeHobbyCount > 0
         binding.selectedHobbyContainer.isVisible = activeHobbyCount > 0
         binding.textSelectedHobbiesHeader.text = getString(
@@ -110,13 +121,19 @@ class HomeFragment : Fragment() {
 
         binding.homeRecommendationContainer.removeAllViews()
         val pendingHobbies = (
-            state.selectedHobbies.filterNot { it.id == guide?.hobbyId } +
+            state.selectedHobbies.filterNot { selected ->
+                guides.any { it.hobbyId == selected.id }
+            } +
                 state.recommendations
             ).distinctBy(HobbyProfile::id)
         binding.textPendingHobbiesHeader.isVisible = pendingHobbies.isNotEmpty()
         binding.homeRecommendationContainer.isVisible = pendingHobbies.isNotEmpty()
         pendingHobbies.forEach { profile ->
-            addHobbyCard(profile, binding.homeRecommendationContainer)
+            addHobbyCard(
+                profile,
+                binding.homeRecommendationContainer,
+                profile.id in state.selectedHobbies.map { it.id },
+            )
         }
         completeGridRow(binding.homeRecommendationContainer)
     }
@@ -145,6 +162,9 @@ class HomeFragment : Fragment() {
             completedThisWeek,
             guide.sessionsPerWeek,
         )
+        item.buttonDeleteHobby.setOnClickListener {
+            confirmDelete(profile)
+        }
         item.root.setOnClickListener { openRoadmap(guide) }
         addGridItem(item.root, binding.selectedHobbyContainer)
     }
@@ -152,6 +172,7 @@ class HomeFragment : Fragment() {
     private fun addHobbyCard(
         profile: HobbyProfile,
         container: GridLayout,
+        canDelete: Boolean,
     ) {
         val item = ItemHomePendingHobbyBinding.inflate(
             layoutInflater,
@@ -162,8 +183,21 @@ class HomeFragment : Fragment() {
         item.textPendingHobbyName.text = profile.displayName
         item.textPendingHobbyCategory.text =
             HobbyProfileCatalog.categoryLabel(profile.id)
+        item.buttonDeleteHobby.isVisible = canDelete
+        item.buttonDeleteHobby.setOnClickListener { confirmDelete(profile) }
         item.root.setOnClickListener { openHobby(profile.id) }
         addGridItem(item.root, container)
+    }
+
+    private fun confirmDelete(profile: HobbyProfile) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("${profile.displayName} 취미 삭제")
+            .setMessage("저장된 로드맵과 리뷰를 포함한 이 취미의 기록을 삭제할까요?")
+            .setNegativeButton("취소", null)
+            .setPositiveButton("삭제") { _, _ ->
+                viewModel.deleteHobby(profile.id)
+            }
+            .show()
     }
 
     private fun addGridItem(

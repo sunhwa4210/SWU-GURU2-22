@@ -10,22 +10,34 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.example.hobbymate.R
+import com.example.hobbymate.data.repository.UserDataRepository
+import com.example.hobbymate.data.repository.CatalogRepository
 import com.example.hobbymate.databinding.FragmentHobbyRecommendBinding
-import com.example.hobbymate.logic.HobbyProfileRecommendationCalculator
-import com.example.hobbymate.model.HobbyProfile
-import com.example.hobbymate.model.HobbyProfileCatalog
+import com.example.hobbymate.logic.HobbyRecommendationCalculator
+import com.example.hobbymate.model.Hobby
 import com.example.hobbymate.model.UserPreference
 import com.example.hobbymate.ui.common.renderHobbyIcon
 import com.google.android.material.card.MaterialCardView
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import kotlin.math.roundToInt
 
+@AndroidEntryPoint
 class HobbyRecommendFragment : Fragment() {
 
     private var _binding: FragmentHobbyRecommendBinding? = null
     private val binding get() = checkNotNull(_binding)
     private var selectedIndex = 0
-    private var recommendations: List<Pair<HobbyProfile, Int>> = emptyList()
+    private var recommendations: List<Pair<Hobby, Int>> = emptyList()
+
+    @Inject
+    lateinit var userDataRepository: UserDataRepository
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -38,16 +50,25 @@ class HobbyRecommendFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         selectedIndex = savedInstanceState?.getInt(KEY_SELECTED_INDEX) ?: 0
-        recommendations = HobbyProfileRecommendationCalculator.recommend(
-            UserPreference(
-                environment = argumentScore(ARG_ENVIRONMENT),
-                social = argumentScore(ARG_SOCIAL),
-                physicalIntensity = argumentScore(ARG_PHYSICAL),
-                budget = argumentScore(ARG_BUDGET),
-                structureCreativity = argumentScore(ARG_CREATIVITY),
-            ),
+        val preference = UserPreference(
+            environment = argumentScore(ARG_ENVIRONMENT),
+            social = argumentScore(ARG_SOCIAL),
+            physicalIntensity = argumentScore(ARG_PHYSICAL),
+            budget = argumentScore(ARG_BUDGET),
+            structureCreativity = argumentScore(ARG_CREATIVITY),
         )
-        renderRecommendations()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val hobbies = catalogRepository.hobbies()
+            recommendations = HobbyRecommendationCalculator
+                .recommend(preference, hobbies)
+                .map { (hobby, score) ->
+                    hobby to (((score + 1.0) / 2.0) * 100.0)
+                        .roundToInt()
+                        .coerceIn(0, 100)
+                }
+            runCatching { userDataRepository.saveRecommendationResult(preference, recommendations) }
+            renderRecommendations()
+        }
         binding.buttonRecommendationDetail.setOnClickListener {
             val selected = recommendations.getOrNull(selectedIndex)?.first
                 ?: return@setOnClickListener
@@ -80,9 +101,9 @@ class HobbyRecommendFragment : Fragment() {
             ) as MaterialCardView
 
             card.findViewById<TextView>(R.id.hobbyIcon).renderHobbyIcon(profile)
-            card.findViewById<TextView>(R.id.hobbyName).text = profile.displayName
+            card.findViewById<TextView>(R.id.hobbyName).text = profile.name
             card.findViewById<TextView>(R.id.hobbyCategory).text =
-                HobbyProfileCatalog.categoryLabel(profile.id)
+                profile.categoryLabel
             card.findViewById<TextView>(R.id.hobbyMatch).text =
                 getString(R.string.match_percent, match)
             card.findViewById<ProgressBar>(R.id.hobbyProgress).progress = match
