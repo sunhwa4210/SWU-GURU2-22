@@ -11,7 +11,11 @@ createServer(async (request, response) => {
       openAiConfigured: apiKey.length > 0,
     });
   }
-  if (request.method !== "POST" || request.url !== "/v1/analyze-video") {
+  const isVideoAnalysis =
+    request.method === "POST" && request.url === "/v1/analyze-video";
+  const isGuideGeneration =
+    request.method === "POST" && request.url === "/v1/generate-guide";
+  if (!isVideoAnalysis && !isGuideGeneration) {
     return sendJson(response, 404, { message: "Not found" });
   }
   if (!apiKey) {
@@ -20,17 +24,63 @@ createServer(async (request, response) => {
     });
   }
   try {
-    const video = await readJsonBody(request);
-    validate(video);
-    return sendJson(response, 200, await analyze(video));
+    const body = await readJsonBody(request);
+    if (isGuideGeneration) {
+      validateGuideRequest(body);
+      return sendJson(response, 200, await generateGuide(body.input));
+    }
+    validateVideoRequest(body);
+    return sendJson(response, 200, await analyze(body));
   } catch (error) {
     return sendJson(response, error.statusCode ?? 500, {
-      message: error.message ?? "영상 정보를 분석하지 못했습니다.",
+      message: error.message ?? "OpenAI 요청을 처리하지 못했습니다.",
     });
   }
 }).listen(port, "0.0.0.0", () => {
   console.log(`HobbyMate analysis server: http://0.0.0.0:${port}`);
 });
+
+async function generateGuide(input) {
+  return requestOpenAi({
+    model,
+    store: false,
+    input,
+    text: {
+      format: {
+        type: "json_schema",
+        name: "weekly_roadmap",
+        strict: true,
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            title: { type: "string" },
+            weeklyRoadmap: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  week: { type: "integer" },
+                  theme: { type: "string" },
+                  sessionsPerWeek: { type: "integer" },
+                  minutesPerSession: { type: "integer" },
+                },
+                required: [
+                  "week",
+                  "theme",
+                  "sessionsPerWeek",
+                  "minutesPerSession",
+                ],
+              },
+            },
+          },
+          required: ["title", "weeklyRoadmap"],
+        },
+      },
+    },
+  });
+}
 
 async function analyze(video) {
   const prompt = [
@@ -54,59 +104,42 @@ async function analyze(video) {
       detail: "low",
     });
   }
-  const result = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      store: false,
-      input: [{ role: "user", content }],
-      text: {
-        format: {
-          type: "json_schema",
-          name: "hobby_video_checklist",
-          strict: true,
-          schema: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-              title: { type: "string" },
-              estimatedMinutes: { type: "integer", minimum: 1, maximum: 180 },
-              steps: {
-                type: "array",
-                minItems: 3,
-                maxItems: 5,
-                items: {
-                  type: "object",
-                  additionalProperties: false,
-                  properties: {
-                    title: { type: "string" },
-                    description: { type: "string" },
-                    estimatedMinutes: { type: "integer", minimum: 1, maximum: 60 },
-                  },
-                  required: [
-                    "title",
-                    "description",
-                    "estimatedMinutes",
-                  ],
+  const body = await requestOpenAi({
+    model,
+    store: false,
+    input: [{ role: "user", content }],
+    text: {
+      format: {
+        type: "json_schema",
+        name: "hobby_video_checklist",
+        strict: true,
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            title: { type: "string" },
+            estimatedMinutes: { type: "integer", minimum: 1, maximum: 180 },
+            steps: {
+              type: "array",
+              minItems: 3,
+              maxItems: 5,
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  title: { type: "string" },
+                  description: { type: "string" },
+                  estimatedMinutes: { type: "integer", minimum: 1, maximum: 60 },
                 },
+                required: ["title", "description", "estimatedMinutes"],
               },
             },
-            required: ["title", "estimatedMinutes", "steps"],
           },
+          required: ["title", "estimatedMinutes", "steps"],
         },
       },
-    }),
+    },
   });
-  const body = await result.json();
-  if (!result.ok) {
-    const error = new Error(body.error?.message ?? "OpenAI API 요청에 실패했습니다.");
-    error.statusCode = result.status;
-    throw error;
-  }
   const output = body.output
     ?.flatMap((item) => item.content ?? [])
     .find((item) => item.type === "output_text")?.text;
@@ -114,7 +147,25 @@ async function analyze(video) {
   return JSON.parse(output);
 }
 
-function validate(body) {
+async function requestOpenAi(payload) {
+  const result = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await result.json();
+  if (!result.ok) {
+    const error = new Error(body.error?.message ?? "OpenAI API 요청에 실패했습니다.");
+    error.statusCode = result.status;
+    throw error;
+  }
+  return body;
+}
+
+function validateVideoRequest(body) {
   const required = [
     "videoId",
     "title",
@@ -125,6 +176,14 @@ function validate(body) {
   ];
   if (!body || required.some((key) => !body[key]?.trim?.())) {
     const error = new Error("영상 분석 요청값을 확인해 주세요.");
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
+function validateGuideRequest(body) {
+  if (!body || typeof body.input !== "string" || !body.input.trim()) {
+    const error = new Error("로드맵 생성 요청값을 확인해 주세요.");
     error.statusCode = 400;
     throw error;
   }

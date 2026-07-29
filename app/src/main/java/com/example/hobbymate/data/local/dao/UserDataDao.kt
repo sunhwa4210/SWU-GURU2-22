@@ -70,6 +70,18 @@ interface UserDataDao {
         selectedAt: Long = System.currentTimeMillis(),
     )
 
+    @Query(
+        "INSERT INTO user_hobbies(userId, hobbyId, status, matchScore, selectedAt) " +
+            "VALUES(:userId, :hobbyId, 'SELECTED', 0.0, :selectedAt) " +
+            "ON CONFLICT(userId, hobbyId) DO UPDATE SET " +
+            "status = 'SELECTED', selectedAt = excluded.selectedAt",
+    )
+    suspend fun markHobbySelected(
+        userId: Long,
+        hobbyId: String,
+        selectedAt: Long = System.currentTimeMillis(),
+    )
+
     @Query("SELECT * FROM user_hobbies WHERE userId = :userId ORDER BY matchScore DESC")
     fun observeUserHobbies(userId: Long): Flow<List<UserHobbyEntity>>
 

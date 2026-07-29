@@ -17,8 +17,8 @@ import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.example.hobbymate.R
 import com.example.hobbymate.data.local.SelectedHobbyStore
+import com.example.hobbymate.data.repository.CatalogRepository
 import com.example.hobbymate.databinding.FragmentWeeklyReviewBinding
-import com.example.hobbymate.model.HobbyProfileCatalog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,6 +32,12 @@ class WeeklyReviewFragment : Fragment() {
 
     @Inject
     lateinit var selectedHobbyStore: SelectedHobbyStore
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
+
+    private var hobbyName = ""
+    private var hobbyGoal = ""
+    private var currentSummary = WeeklyReviewSummary()
 
     private val hobbyId: String
         get() = arguments?.getString(ARG_HOBBY_ID)
@@ -56,12 +62,6 @@ class WeeklyReviewFragment : Fragment() {
         binding.buttonHome.text = ""
         binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
         binding.buttonHome.setOnClickListener { navigateHome() }
-        val hobby = HobbyProfileCatalog.get(hobbyId)
-        binding.textWeeklyContext.text = getString(
-            R.string.weekly_context_format,
-            hobby.displayName,
-            weekNumber,
-        )
         binding.buttonGoHome.setOnClickListener {
             findNavController().navigate(
                 R.id.action_weeklyReviewFragment_to_homeFragment,
@@ -70,16 +70,29 @@ class WeeklyReviewFragment : Fragment() {
 
         observeReview()
         viewModel.observeWeek(
-            hobbyId = hobby.id,
+            hobbyId = hobbyId,
             weekNumber = weekNumber,
             targetSessions = targetSessions,
         )
+        viewLifecycleOwner.lifecycleScope.launch {
+            val hobby = catalogRepository.hobby(hobbyId)
+            hobbyName = hobby?.name ?: hobbyId
+            hobbyGoal = hobby?.targetTags?.firstOrNull()
+                ?: "${hobbyName} 기초 익히기"
+            binding.textWeeklyContext.text = getString(
+                R.string.weekly_context_format,
+                hobbyName,
+                weekNumber,
+            )
+            render(currentSummary)
+        }
     }
 
     private fun observeReview() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
+                    currentSummary = state.summary
                     render(state.summary)
                 }
             }
@@ -137,8 +150,9 @@ class WeeklyReviewFragment : Fragment() {
             else -> getString(R.string.photo_comparison_empty)
         }
 
-        val hobby = HobbyProfileCatalog.get(hobbyId)
-        val nextTheme = summary.latestStage.ifBlank { hobby.sampleGoal }
+        val nextTheme = summary.latestStage.ifBlank {
+            hobbyGoal.ifBlank { "${hobbyName.ifBlank { hobbyId }} 기초 익히기" }
+        }
         binding.textNextWeekTheme.text = getString(
             R.string.next_week_theme_format,
             weekNumber + 1,

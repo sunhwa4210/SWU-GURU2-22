@@ -44,7 +44,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOpenAiApi(client: OkHttpClient): OpenAiApi =
-        retrofit(BuildConfig.OPENAI_API_BASE_URL, client).create(OpenAiApi::class.java)
+        retrofit(BuildConfig.OPENAI_PROXY_BASE_URL, client).create(OpenAiApi::class.java)
 
     @Provides
     @Singleton

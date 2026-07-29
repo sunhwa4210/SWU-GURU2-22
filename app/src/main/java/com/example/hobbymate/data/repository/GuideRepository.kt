@@ -1,8 +1,10 @@
 package com.example.hobbymate.data.repository
 
-import com.example.hobbymate.BuildConfig
-import com.example.hobbymate.data.local.GeneratedRoadmapStore
+import androidx.room.withTransaction
+import com.example.hobbymate.data.local.HobbyMateDatabase
 import com.example.hobbymate.data.local.dao.GuideDao
+import com.example.hobbymate.data.local.dao.LearningRecordDao
+import com.example.hobbymate.data.local.dao.ReviewDao
 import com.example.hobbymate.data.remote.openai.OpenAiApi
 import com.example.hobbymate.data.remote.openai.dto.GuideGenerationRequestDto
 import com.example.hobbymate.logic.RoadmapValidator
@@ -19,10 +21,12 @@ import javax.inject.Singleton
 
 @Singleton
 class GuideRepository @Inject constructor(
+    private val database: HobbyMateDatabase,
     private val guideDao: GuideDao,
+    private val reviewDao: ReviewDao,
+    private val learningRecordDao: LearningRecordDao,
     private val openAiApi: OpenAiApi,
     private val gson: Gson,
-    private val generatedRoadmapStore: GeneratedRoadmapStore,
     private val catalogRepository: CatalogRepository,
 ) {
     fun observeActiveGuides(): Flow<List<ActiveGuideConfig>> =
@@ -69,12 +73,9 @@ class GuideRepository @Inject constructor(
     }
 
     suspend fun generateGuide(request: GuideRequest): GuidePlan {
-        val apiKey = BuildConfig.OPENAI_API_KEY
-        if (apiKey.isBlank()) throw MissingOpenAiApiKeyException()
         val hobby = catalogRepository.hobby(request.hobbyId)
 
         val response = openAiApi.generateGuide(
-            authorization = "Bearer $apiKey",
             request = GuideGenerationRequestDto(
                 input = roadmapPrompt(
                     request = request,
@@ -94,8 +95,13 @@ class GuideRepository @Inject constructor(
         if (!RoadmapValidator.validate(plan, request)) {
             throw InvalidRoadmapResponseException()
         }
-        guideDao.replaceGuide(request, plan)
-        generatedRoadmapStore.save(plan)
+        database.withTransaction {
+            reviewDao.deleteDailyReviews(request.hobbyId)
+            reviewDao.deleteWeeklyReviews(request.hobbyId)
+            learningRecordDao.deleteChecklistsForHobby(request.hobbyId)
+            learningRecordDao.deleteVideosForHobby(request.hobbyId)
+            guideDao.replaceGuide(request, plan)
+        }
         return plan
     }
 
@@ -164,10 +170,6 @@ private data class GeneratedWeekDto(
     val theme: String = "",
     val sessionsPerWeek: Int = 0,
     val minutesPerSession: Int = 0,
-)
-
-class MissingOpenAiApiKeyException : IllegalStateException(
-    "local.properties에 OPENAI_API_KEY를 설정해 주세요.",
 )
 
 class InvalidRoadmapResponseException(cause: Throwable? = null) :

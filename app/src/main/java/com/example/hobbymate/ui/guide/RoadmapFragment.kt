@@ -27,7 +27,8 @@ import com.example.hobbymate.model.ActiveGuideConfig
 import com.example.hobbymate.model.DailyReview
 import com.example.hobbymate.model.DailySession
 import com.example.hobbymate.model.GuidePlan
-import com.example.hobbymate.model.HobbyProfileCatalog
+import com.example.hobbymate.model.Hobby
+import com.example.hobbymate.model.fallbackHobby
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +52,7 @@ class RoadmapFragment : Fragment() {
     lateinit var userDataRepository: UserDataRepository
 
     private lateinit var guide: ActiveGuideConfig
+    private var hobby: Hobby = fallbackHobby(DEFAULT_HOBBY_ID)
     private var currentWeek = 1
     private var generatedPlan: GuidePlan? = null
     private var reviews: List<DailyReview> = emptyList()
@@ -90,6 +92,7 @@ class RoadmapFragment : Fragment() {
                 viewModel.uiState.collect { state ->
                     generatedPlan = state.guidePlan
                     reviews = state.reviews
+                    hobby = state.hobby ?: fallbackHobby(guide.hobbyId)
                     val progress = GuideProgressCalculator.calculate(
                         reviews = reviews,
                         durationWeeks = guide.durationWeeks,
@@ -114,7 +117,6 @@ class RoadmapFragment : Fragment() {
     }
 
     private fun renderWeeks() {
-        val hobby = HobbyProfileCatalog.get(guide.hobbyId)
         val completedByWeek = reviews
             .filter(::isCompleted)
             .groupingBy(DailyReview::weekNumber)
@@ -129,7 +131,7 @@ class RoadmapFragment : Fragment() {
                 ?.firstOrNull { it.weekNumber == weekNumber }
             val theme = storedWeek?.theme?.takeIf(String::isNotBlank)
                 ?: RoadmapCurriculum.theme(
-                    hobby = hobby,
+                    hobbyName = hobby.name,
                     goal = guide.goal,
                     weekNumber = weekNumber,
                     totalWeeks = guide.durationWeeks,
@@ -308,9 +310,8 @@ class RoadmapFragment : Fragment() {
     }
 
     private fun confirmDeleteHobby() {
-        val hobbyName = HobbyProfileCatalog.get(guide.hobbyId).displayName
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("$hobbyName 취미 삭제")
+            .setTitle("${hobby.name} 취미 삭제")
             .setMessage("저장된 로드맵과 리뷰를 포함한 이 취미의 기록을 삭제할까요?")
             .setNegativeButton("취소", null)
             .setPositiveButton("삭제") { _, _ ->
@@ -343,7 +344,7 @@ class RoadmapFragment : Fragment() {
             goal = arguments?.getString(ARG_GOAL)
                 .orEmpty()
                 .ifBlank {
-                    stored?.goal ?: HobbyProfileCatalog.get(hobbyId).sampleGoal
+                    stored?.goal ?: DEFAULT_GOAL
                 },
             durationWeeks = (
                 arguments?.getInt(ARG_DURATION_WEEKS, stored?.durationWeeks ?: 12)
@@ -389,5 +390,6 @@ class RoadmapFragment : Fragment() {
         const val ARG_SESSION_ID = "sessionId"
         const val ARG_DAY_NUMBER = "dayNumber"
         const val DEFAULT_HOBBY_ID = "climbing"
+        const val DEFAULT_GOAL = "기초부터 차근차근 익히기"
     }
 }

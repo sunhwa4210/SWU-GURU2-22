@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
@@ -34,6 +35,7 @@ class OnboardingFragment : Fragment() {
     private val binding get() = checkNotNull(_binding)
     private var currentQuestion = 0
     private var selectedAnswers = IntArray(QUESTION_COUNT) { NEUTRAL_OPTION_INDEX }
+    private var isSaving = false
 
     private var questions: List<PreferenceQuestion> = emptyList()
 
@@ -130,6 +132,7 @@ class OnboardingFragment : Fragment() {
     }
 
     private fun moveNext(optionIndex: Int) {
+        if (isSaving) return
         selectedAnswers[currentQuestion] = optionIndex
         if (currentQuestion == questions.lastIndex) {
             val selectedWeights = selectedAnswers.mapIndexed { index, selectedIndex ->
@@ -145,6 +148,7 @@ class OnboardingFragment : Fragment() {
                 budget = selectedWeights[3].budget,
                 structureCreativity = selectedWeights[4].structureCreativity,
             )
+            isSaving = true
             viewLifecycleOwner.lifecycleScope.launch {
                 runCatching {
                     userDataRepository.saveOnboardingAnswers(
@@ -157,18 +161,26 @@ class OnboardingFragment : Fragment() {
                             selectedWeights[4].structureCreativity,
                         ),
                     )
+                }.onSuccess {
+                    findNavController().navigate(
+                        R.id.action_onboardingFragment_to_hobbyRecommendFragment,
+                        bundleOf(
+                            ARG_ENVIRONMENT to preference.environment,
+                            ARG_SOCIAL to preference.social,
+                            ARG_PHYSICAL to preference.physicalIntensity,
+                            ARG_BUDGET to preference.budget,
+                            ARG_CREATIVITY to preference.structureCreativity,
+                        ),
+                    )
+                }.onFailure {
+                    isSaving = false
+                    Toast.makeText(
+                        requireContext(),
+                        "온보딩 결과를 저장하지 못했어요. 다시 시도해 주세요.",
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             }
-            findNavController().navigate(
-                R.id.action_onboardingFragment_to_hobbyRecommendFragment,
-                bundleOf(
-                    ARG_ENVIRONMENT to preference.environment,
-                    ARG_SOCIAL to preference.social,
-                    ARG_PHYSICAL to preference.physicalIntensity,
-                    ARG_BUDGET to preference.budget,
-                    ARG_CREATIVITY to preference.structureCreativity,
-                ),
-            )
         } else {
             currentQuestion += 1
             renderQuestion()

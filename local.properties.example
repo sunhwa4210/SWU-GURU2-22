@@ -1,9 +1,6 @@
 # Copy this line into local.properties and replace the value with your key.
 YOUTUBE_API_KEY=YOUR_YOUTUBE_DATA_API_KEY
 
-# Weekly roadmap generation (Android-only prototype).
-OPENAI_API_KEY=YOUR_OPENAI_API_KEY
-OPENAI_API_BASE_URL=https://api.openai.com/
-
+# The backend keeps OPENAI_API_KEY out of the APK.
 # Android emulator reaches a backend on this Mac through 10.0.2.2.
 OPENAI_PROXY_BASE_URL=http://10.0.2.2:8787/

@@ -13,6 +13,7 @@ import com.example.hobbymate.model.Hobby
 import com.example.hobbymate.model.PreferenceOption
 import com.example.hobbymate.model.PreferenceQuestion
 import com.example.hobbymate.model.UserPreference
+import com.example.hobbymate.model.fallbackHobby
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -21,7 +22,7 @@ import javax.inject.Singleton
 
 @Singleton
 class CatalogRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val database: HobbyMateDatabase,
     private val hobbyDao: HobbyDao,
     private val userDataDao: UserDataDao,
@@ -61,8 +62,9 @@ class CatalogRepository @Inject constructor(
     }
 
     suspend fun hobby(id: String): Hobby? {
+        if (id.isBlank()) return null
         ensureSeeded()
-        return hobbyDao.findById(id)?.toModel()
+        return hobbyDao.findById(id)?.toModel() ?: fallbackHobby(id)
     }
 
     suspend fun ensureSeeded() = seedMutex.withLock {

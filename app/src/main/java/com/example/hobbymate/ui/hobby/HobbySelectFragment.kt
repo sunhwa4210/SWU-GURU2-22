@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import android.graphics.Typeface
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -54,14 +55,25 @@ class HobbySelectFragment : Fragment() {
             updateSelectedCount(groups)
             binding.buttonSelectHobby.setOnClickListener {
                 val selectedIds = selectedIds(groups)
-                selectedHobbyStore.saveAll(selectedIds)
+                binding.buttonSelectHobby.isEnabled = false
                 viewLifecycleOwner.lifecycleScope.launch {
-                    runCatching { userDataRepository.markSelected(selectedIds) }
+                    runCatching {
+                        userDataRepository.markSelected(selectedIds)
+                    }.onSuccess {
+                        selectedHobbyStore.saveAll(selectedIds)
+                        findNavController().navigate(
+                            R.id.action_hobbySelectFragment_to_hobbyReadyFragment,
+                            bundleOf(ARG_HOBBY_IDS to selectedIds.toTypedArray()),
+                        )
+                    }.onFailure {
+                        binding.buttonSelectHobby.isEnabled = true
+                        Toast.makeText(
+                            requireContext(),
+                            "선택한 취미를 저장하지 못했어요. 다시 시도해 주세요.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
-                findNavController().navigate(
-                    R.id.action_hobbySelectFragment_to_hobbyReadyFragment,
-                    bundleOf(ARG_HOBBY_IDS to selectedIds.toTypedArray()),
-                )
             }
         }
     }

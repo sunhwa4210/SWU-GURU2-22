@@ -21,8 +21,8 @@ import com.example.hobbymate.databinding.ItemHomePendingHobbyBinding
 import com.example.hobbymate.databinding.ItemHomeProgressHobbyBinding
 import com.example.hobbymate.logic.GuideProgressCalculator
 import com.example.hobbymate.model.ActiveGuideConfig
-import com.example.hobbymate.model.HobbyProfile
-import com.example.hobbymate.model.HobbyProfileCatalog
+import com.example.hobbymate.model.Hobby
+import com.example.hobbymate.model.fallbackHobby
 import com.example.hobbymate.ui.common.renderHobbyIcon
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
@@ -74,15 +74,15 @@ class HomeFragment : Fragment() {
 
         binding.selectedHobbyContainer.removeAllViews()
         if (guide != null) {
-            val profile = HobbyProfileCatalog.get(guide.hobbyId)
+            val profile = state.hobby(guide.hobbyId)
             val progress = GuideProgressCalculator.calculate(
-                reviews = state.activeReviews,
+                reviews = state.activeReviews.filter { it.hobbyId == guide.hobbyId },
                 durationWeeks = guide.durationWeeks,
                 sessionsPerWeek = guide.sessionsPerWeek,
             )
             binding.textHomeActiveHobby.text = getString(
                 R.string.home_active_hobby_dynamic_format,
-                profile.displayName,
+                profile.name,
                 progress.currentWeek,
             )
             binding.textHomeTodayGoal.text = getString(
@@ -95,7 +95,7 @@ class HomeFragment : Fragment() {
             )
         }
         guides.forEach { activeGuide ->
-            val profile = HobbyProfileCatalog.get(activeGuide.hobbyId)
+            val profile = state.hobby(activeGuide.hobbyId)
             val reviews = state.activeReviews.filter { it.hobbyId == activeGuide.hobbyId }
             val progress = GuideProgressCalculator.calculate(
                 reviews = reviews,
@@ -125,7 +125,7 @@ class HomeFragment : Fragment() {
                 guides.any { it.hobbyId == selected.id }
             } +
                 state.recommendations
-            ).distinctBy(HobbyProfile::id)
+            ).distinctBy(Hobby::id)
         binding.textPendingHobbiesHeader.isVisible = pendingHobbies.isNotEmpty()
         binding.homeRecommendationContainer.isVisible = pendingHobbies.isNotEmpty()
         pendingHobbies.forEach { profile ->
@@ -139,7 +139,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun addProgressCard(
-        profile: HobbyProfile,
+        profile: Hobby,
         guide: ActiveGuideConfig,
         currentWeek: Int,
         completedThisWeek: Int,
@@ -151,7 +151,7 @@ class HomeFragment : Fragment() {
             false,
         )
         item.textProgressHobbyIcon.renderHobbyIcon(profile)
-        item.textProgressHobbyName.text = profile.displayName
+        item.textProgressHobbyName.text = profile.name
         item.textProgressPercent.text = getString(
             R.string.percent_format,
             progressPercent,
@@ -170,7 +170,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun addHobbyCard(
-        profile: HobbyProfile,
+        profile: Hobby,
         container: GridLayout,
         canDelete: Boolean,
     ) {
@@ -180,18 +180,17 @@ class HomeFragment : Fragment() {
             false,
         )
         item.textPendingHobbyIcon.renderHobbyIcon(profile)
-        item.textPendingHobbyName.text = profile.displayName
-        item.textPendingHobbyCategory.text =
-            HobbyProfileCatalog.categoryLabel(profile.id)
+        item.textPendingHobbyName.text = profile.name
+        item.textPendingHobbyCategory.text = profile.categoryLabel
         item.buttonDeleteHobby.isVisible = canDelete
         item.buttonDeleteHobby.setOnClickListener { confirmDelete(profile) }
         item.root.setOnClickListener { openHobby(profile.id) }
         addGridItem(item.root, container)
     }
 
-    private fun confirmDelete(profile: HobbyProfile) {
+    private fun confirmDelete(profile: Hobby) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("${profile.displayName} 취미 삭제")
+            .setTitle("${profile.name} 취미 삭제")
             .setMessage("저장된 로드맵과 리뷰를 포함한 이 취미의 기록을 삭제할까요?")
             .setNegativeButton("취소", null)
             .setPositiveButton("삭제") { _, _ ->
@@ -275,6 +274,9 @@ class HomeFragment : Fragment() {
             ),
         )
     }
+
+    private fun HomeUiState.hobby(hobbyId: String): Hobby =
+        hobbies.firstOrNull { it.id == hobbyId } ?: fallbackHobby(hobbyId)
 
     override fun onDestroyView() {
         _binding = null

@@ -11,15 +11,6 @@ val youtubeApiKey = localProperties
     .getProperty("YOUTUBE_API_KEY", "")
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
-val openAiApiKey = localProperties
-    .getProperty("OPENAI_API_KEY", "")
-    .replace("\\", "\\\\")
-    .replace("\"", "\\\"")
-val openAiApiBaseUrl = localProperties
-    .getProperty("OPENAI_API_BASE_URL", "https://api.openai.com/")
-    .let { if (it.endsWith("/")) it else "$it/" }
-    .replace("\\", "\\\\")
-    .replace("\"", "\\\"")
 val openAiProxyBaseUrl = localProperties
     .getProperty("OPENAI_PROXY_BASE_URL", "http://10.0.2.2:8787/")
     .let { if (it.endsWith("/")) it else "$it/" }
@@ -47,8 +38,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeApiKey\"")
-        buildConfigField("String", "OPENAI_API_KEY", "\"$openAiApiKey\"")
-        buildConfigField("String", "OPENAI_API_BASE_URL", "\"$openAiApiBaseUrl\"")
         buildConfigField("String", "OPENAI_PROXY_BASE_URL", "\"$openAiProxyBaseUrl\"")
     }
 

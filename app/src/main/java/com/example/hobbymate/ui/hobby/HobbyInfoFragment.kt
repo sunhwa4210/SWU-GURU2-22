@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -58,16 +59,27 @@ class HobbyInfoFragment : Fragment() {
             binding.textSuppliesValue.text = hobby.supplies.joinToString(" · ")
             binding.buttonChooseHobby.isEnabled = true
             binding.buttonChooseHobby.setOnClickListener {
-                selectedHobbyStore.save(hobby.id)
-                lifecycleScope.launch {
-                    runCatching { userDataRepository.markSelected(hobby.id) }
+                binding.buttonChooseHobby.isEnabled = false
+                viewLifecycleOwner.lifecycleScope.launch {
+                    runCatching {
+                        userDataRepository.markSelected(hobby.id)
+                    }.onSuccess {
+                        selectedHobbyStore.save(hobby.id)
+                        findNavController().navigate(
+                            R.id.action_hobbyInfoFragment_to_guideSetupFragment,
+                            bundleOf(
+                                ARG_HOBBY_ID to hobby.id,
+                            ),
+                        )
+                    }.onFailure {
+                        binding.buttonChooseHobby.isEnabled = true
+                        Toast.makeText(
+                            requireContext(),
+                            "취미를 저장하지 못했어요. 다시 시도해 주세요.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
-                findNavController().navigate(
-                    R.id.action_hobbyInfoFragment_to_guideSetupFragment,
-                    bundleOf(
-                        ARG_HOBBY_ID to hobby.id,
-                    ),
-                )
             }
         }
     }

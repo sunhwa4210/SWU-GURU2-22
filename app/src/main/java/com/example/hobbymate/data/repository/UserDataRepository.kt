@@ -64,19 +64,17 @@ class UserDataRepository @Inject constructor(
         }
     }
 
-    suspend fun markSelected(hobbyIds: List<String>) {
-        hobbyIds.forEach { markSelected(it) }
+    suspend fun markSelected(hobbyIds: List<String>) = database.withTransaction {
+        val userId = ensureDefaultUser()
+        hobbyIds.distinct().forEach { hobbyId ->
+            userDataDao.markHobbySelected(
+                userId = userId,
+                hobbyId = hobbyId,
+            )
+        }
     }
 
-    suspend fun markSelected(hobbyId: String) {
-        val userId = ensureDefaultUser()
-        userDataDao.upsertUserHobby(
-            userId = userId,
-            hobbyId = hobbyId,
-            status = STATUS_SELECTED,
-            matchScore = 0.0,
-        )
-    }
+    suspend fun markSelected(hobbyId: String) = markSelected(listOf(hobbyId))
 
     suspend fun deleteHobby(hobbyId: String) = database.withTransaction {
         reviewDao.deleteDailyReviews(hobbyId)
@@ -96,6 +94,5 @@ class UserDataRepository @Inject constructor(
     private companion object {
         const val DEFAULT_USER_NAME = "로컬 사용자"
         const val STATUS_RECOMMENDED = "RECOMMENDED"
-        const val STATUS_SELECTED = "SELECTED"
     }
 }
