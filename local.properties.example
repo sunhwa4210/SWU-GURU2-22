@@ -4,3 +4,6 @@ YOUTUBE_API_KEY=YOUR_YOUTUBE_DATA_API_KEY
 # The backend keeps OPENAI_API_KEY out of the APK.
 # Android emulator reaches a backend on this Mac through 10.0.2.2.
 OPENAI_PROXY_BASE_URL=http://10.0.2.2:8787/
+
+# Required when the deployed proxy has HOBBYMATE_PROXY_TOKEN configured.
+HOBBYMATE_PROXY_TOKEN=YOUR_PROXY_ACCESS_TOKEN

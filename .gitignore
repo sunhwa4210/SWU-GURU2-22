@@ -11,3 +11,6 @@ captures/
 *.jks
 *.keystore
 .env
+.proxy-token
+.proxy-url
+.vercel/

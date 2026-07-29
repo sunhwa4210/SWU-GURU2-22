@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "/api/health"
+    },
+    {
+      "source": "/v1/generate-guide",
+      "destination": "/api/generate-guide"
+    },
+    {
+      "source": "/v1/analyze-video",
+      "destination": "/api/analyze-video"
+    }
+  ],
+  "functions": {
+    "api/*.mjs": {
+      "maxDuration": 60
+    }
+  }
+}
