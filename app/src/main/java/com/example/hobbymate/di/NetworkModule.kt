@@ -44,13 +44,30 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOpenAiApi(client: OkHttpClient): OpenAiApi =
-        retrofit(BuildConfig.OPENAI_PROXY_BASE_URL, client).create(OpenAiApi::class.java)
+        retrofit(BuildConfig.OPENAI_PROXY_BASE_URL, proxyClient(client))
+            .create(OpenAiApi::class.java)
 
     @Provides
     @Singleton
     fun provideVideoAnalysisApi(client: OkHttpClient): VideoAnalysisApi =
-        retrofit(BuildConfig.OPENAI_PROXY_BASE_URL, client)
+        retrofit(BuildConfig.OPENAI_PROXY_BASE_URL, proxyClient(client))
             .create(VideoAnalysisApi::class.java)
+
+    private fun proxyClient(client: OkHttpClient): OkHttpClient {
+        if (BuildConfig.HOBBYMATE_PROXY_TOKEN.isBlank()) return client
+        return client.newBuilder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                    .newBuilder()
+                    .header(
+                        "X-HobbyMate-Proxy-Token",
+                        BuildConfig.HOBBYMATE_PROXY_TOKEN,
+                    )
+                    .build()
+                chain.proceed(request)
+            }
+            .build()
+    }
 
     private fun retrofit(baseUrl: String, client: OkHttpClient): Retrofit =
         Retrofit.Builder()

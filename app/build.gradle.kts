@@ -11,9 +11,21 @@ val youtubeApiKey = localProperties
     .getProperty("YOUTUBE_API_KEY", "")
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
-val openAiProxyBaseUrl = localProperties
-    .getProperty("OPENAI_PROXY_BASE_URL", "http://10.0.2.2:8787/")
+val proxyUrlFile = rootProject.file("server/.proxy-url")
+val openAiProxyBaseUrl = (
+    localProperties.getProperty("OPENAI_PROXY_BASE_URL")
+        ?: proxyUrlFile.takeIf { it.exists() }?.readText()?.trim()
+        ?: "http://10.0.2.2:8787/"
+    )
     .let { if (it.endsWith("/")) it else "$it/" }
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+val proxyTokenFile = rootProject.file("server/.proxy-token")
+val hobbymateProxyToken = (
+    localProperties.getProperty("HOBBYMATE_PROXY_TOKEN")
+        ?: proxyTokenFile.takeIf { it.exists() }?.readText()?.trim()
+        ?: ""
+    )
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
 
@@ -39,6 +51,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeApiKey\"")
         buildConfigField("String", "OPENAI_PROXY_BASE_URL", "\"$openAiProxyBaseUrl\"")
+        buildConfigField("String", "HOBBYMATE_PROXY_TOKEN", "\"$hobbymateProxyToken\"")
     }
 
     buildTypes {
