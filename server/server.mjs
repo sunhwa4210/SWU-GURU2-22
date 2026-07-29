@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 
 const port = Number.parseInt(process.env.PORT ?? "8787", 10);
+const host = process.env.HOST ?? "127.0.0.1";
 const apiKey = process.env.OPENAI_API_KEY ?? "";
 const model = process.env.OPENAI_MODEL ?? "gpt-5.4-mini";
 
@@ -36,8 +37,8 @@ createServer(async (request, response) => {
       message: error.message ?? "OpenAI 요청을 처리하지 못했습니다.",
     });
   }
-}).listen(port, "0.0.0.0", () => {
-  console.log(`HobbyMate analysis server: http://0.0.0.0:${port}`);
+}).listen(port, host, () => {
+  console.log(`HobbyMate analysis server: http://${host}:${port}`);
 });
 
 async function generateGuide(input) {

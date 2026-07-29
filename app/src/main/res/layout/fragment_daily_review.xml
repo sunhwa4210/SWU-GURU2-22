@@ -22,21 +22,21 @@
             android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonBack"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.HobbyMate.TopIconButton"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:contentDescription="뒤로 가기"
                 app:icon="@drawable/ic_arrow_back"
-                android:text="← 뒤로" />
+                android:text="" />
             <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/buttonHome"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.HobbyMate.TopIconButton"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:contentDescription="홈으로 가기"
                 app:icon="@drawable/ic_home"
-                android:text="홈" />
+                android:text="" />
         </LinearLayout>
 
         <LinearLayout
