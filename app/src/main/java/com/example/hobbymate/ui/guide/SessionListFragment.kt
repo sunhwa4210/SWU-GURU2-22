@@ -91,11 +91,13 @@ class SessionListFragment : Fragment() {
         }
     }
 
+    /** [영상 선택 상태 저장] 화면 회전 후에도 사용자가 선택한 영상을 유지한다. */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString(KEY_SELECTED_VIDEO_ID, selectedVideoId)
         super.onSaveInstanceState(outState)
     }
 
+    /** [영상 검색 상태 관찰] ViewModel 상태를 화면 생명주기에 맞춰 구독한다. */
     private fun observeVideos() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -104,6 +106,10 @@ class SessionListFragment : Fragment() {
         }
     }
 
+    /**
+     * [영상 목록 상태 렌더링]
+     * 로딩·오류·빈 결과·선택 영상을 버튼과 안내 문구에 반영한다.
+     */
     private fun render(state: GuideUiState) {
         currentVideos = state.recommendedVideos
         if (currentVideos.none { it.videoId == selectedVideoId }) {
@@ -121,6 +127,10 @@ class SessionListFragment : Fragment() {
         renderVideoItems(currentVideos)
     }
 
+    /**
+     * [YouTube 영상 카드 생성]
+     * 검색된 영상마다 썸네일·제목·채널과 선택 상태를 가진 카드를 추가한다.
+     */
     private fun renderVideoItems(videos: List<YouTubeVideo>) {
         binding.videoContainer.removeAllViews()
         videos.forEachIndexed { index, video ->
@@ -155,11 +165,13 @@ class SessionListFragment : Fragment() {
         }
     }
 
+    /** [YouTube 텍스트 변환] API 제목에 포함된 HTML 문자를 화면용 텍스트로 변환한다. */
     private fun String.asDisplayText(): Spanned = HtmlCompat.fromHtml(
         this,
         HtmlCompat.FROM_HTML_MODE_LEGACY,
     )
 
+    /** [화면 단위 변환] dp 값을 현재 기기 밀도에 맞는 픽셀 값으로 바꾼다. */
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 

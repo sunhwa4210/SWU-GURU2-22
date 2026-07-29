@@ -63,6 +63,10 @@ class RoadmapFragment : Fragment() {
         viewModel.observe(guide.hobbyId)
     }
 
+    /**
+     * [로드맵 진행 상태 관찰]
+     * 리뷰 데이터가 바뀔 때마다 현재 주차와 전체 진행률을 다시 화면에 반영한다.
+     */
     private fun observeProgress() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -92,6 +96,10 @@ class RoadmapFragment : Fragment() {
         }
     }
 
+    /**
+     * [주차별 로드맵 렌더링]
+     * 완료 세션 수를 기준으로 각 주차를 완료·진행 중·예정 상태로 표시한다.
+     */
     private fun renderWeeks(reviews: List<com.example.hobbymate.model.DailyReview>) {
         val hobby = HobbyProfileCatalog.get(guide.hobbyId)
         val completedByWeek = reviews
@@ -160,6 +168,7 @@ class RoadmapFragment : Fragment() {
         }
     }
 
+    /** [현재 주차 열기] 진행 중인 주차 정보를 세션 목록 화면으로 전달한다. */
     private fun openCurrentWeek() {
         findNavController().navigate(
             R.id.action_roadmapFragment_to_sessionListFragment,
@@ -172,6 +181,10 @@ class RoadmapFragment : Fragment() {
         )
     }
 
+    /**
+     * [로드맵 설정 복원]
+     * 화면 이동 인자와 저장된 가이드 설정을 조합해 현재 로드맵 구성을 만든다.
+     */
     private fun guideFromArguments(): ActiveGuideConfig {
         val stored = activeGuideStore.get()
         val hobbyId = arguments?.getString(ARG_HOBBY_ID)

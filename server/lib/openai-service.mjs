@@ -1,5 +1,9 @@
 const model = process.env.OPENAI_MODEL ?? "gpt-5.4-mini";
 
+/**
+ * [AI 로드맵 생성]
+ * 사용자의 학습 조건을 검증하고 주차별 로드맵을 JSON Schema 형식으로 생성한다.
+ */
 export async function generateGuide(input) {
   if (typeof input !== "string" || !input.trim()) {
     throw httpError(400, "로드맵 생성 요청값을 확인해 주세요.");
@@ -46,6 +50,10 @@ export async function generateGuide(input) {
   });
 }
 
+/**
+ * [영상 실습 체크리스트 생성]
+ * 영상 정보가 유효한지 검사하고 3~5단계의 실습 체크리스트를 생성한다.
+ */
 export async function analyzeVideo(video) {
   const required = [
     "videoId",
@@ -136,6 +144,10 @@ export async function analyzeVideo(video) {
   return JSON.parse(output);
 }
 
+/**
+ * [OpenAI API 공통 요청]
+ * 서버 환경 변수의 API 키로 요청하고 실패 응답을 상태 코드가 포함된 예외로 변환한다.
+ */
 async function requestOpenAi(payload) {
   const apiKey = process.env.OPENAI_API_KEY ?? "";
   if (!apiKey) {
@@ -160,6 +172,10 @@ async function requestOpenAi(payload) {
   return body;
 }
 
+/**
+ * [공통 오류 응답 생성]
+ * 내부 예외를 클라이언트가 공통으로 읽을 수 있는 `{ message }` 응답으로 변환한다.
+ */
 export function errorResponse(error) {
   return Response.json(
     { message: error?.message ?? "요청을 처리하지 못했습니다." },
@@ -170,6 +186,10 @@ export function errorResponse(error) {
   );
 }
 
+/**
+ * [HTTP 오류 생성]
+ * 일반 Error 객체에 API 응답용 상태 코드를 함께 기록한다.
+ */
 function httpError(statusCode, message) {
   const error = new Error(message);
   error.statusCode = statusCode;

@@ -12,6 +12,10 @@ import javax.inject.Singleton
 class VideoAnalysisRepository @Inject constructor(
     private val api: VideoAnalysisApi,
 ) {
+    /**
+     * [영상 분석 및 체크리스트 정제]
+     * 서버에 영상 정보를 전달하고 AI 응답을 앱에서 사용할 VideoChecklist 모델로 변환한다.
+     */
     suspend fun analyze(request: VideoAnalysisRequest): VideoChecklist {
         val response = api.analyzeVideo(
             VideoAnalysisRequestDto(

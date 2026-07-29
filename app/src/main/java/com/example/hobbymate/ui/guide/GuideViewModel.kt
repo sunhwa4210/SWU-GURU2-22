@@ -24,6 +24,10 @@ class GuideViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(GuideUiState())
     val uiState: StateFlow<GuideUiState> = _uiState.asStateFlow()
 
+    /**
+     * [맞춤 가이드 생성]
+     * 사용자 설정으로 가이드 생성 요청을 만들고 로딩·성공·실패 상태를 갱신한다.
+     */
     fun generateGuide(request: GuideRequest) {
         _uiState.value = _uiState.value.copy(request = request, isLoading = true)
         viewModelScope.launch {
@@ -38,10 +42,15 @@ class GuideViewModel @Inject constructor(
         }
     }
 
+    /** [세션 완료 처리] 선택한 학습 세션을 데이터베이스에서 완료 상태로 변경한다. */
     fun completeSession(sessionId: Long) {
         viewModelScope.launch { guideRepository.completeSession(sessionId) }
     }
 
+    /**
+     * [취미별 YouTube 영상 검색]
+     * 취미 ID에 맞는 영상을 불러오고 화면에 표시할 검색 상태를 갱신한다.
+     */
     fun searchVideosForHobby(hobbyId: String) {
         _uiState.value = _uiState.value.copy(
             isLoading = true,
@@ -67,6 +76,10 @@ class GuideViewModel @Inject constructor(
         }
     }
 
+    /**
+     * [영상 검색 오류 메시지 변환]
+     * 네트워크·API 키·HTTP 오류를 사용자가 이해할 수 있는 안내 문구로 바꾼다.
+     */
     private fun videoErrorMessage(error: Throwable): String = when (error) {
         is MissingYouTubeApiKeyException -> error.message.orEmpty()
         is UnknownHostException -> "네트워크 연결을 확인한 뒤 다시 시도해 주세요."

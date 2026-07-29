@@ -1,5 +1,9 @@
 import { analyzeVideo } from "../../lib/openai-service.mjs";
 
+/**
+ * [영상 분석 API]
+ * POST 요청의 영상 정보를 서비스 계층에 전달하고 실습 체크리스트를 응답한다.
+ */
 export default async function handler(request, response) {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");

@@ -12,6 +12,10 @@ data class GuideProgressSummary(
 
 object GuideProgressCalculator {
 
+    /**
+     * [로드맵 진행률 계산]
+     * 완료된 일일 리뷰를 주차별로 집계해 현재 주차, 완료 주차와 전체 진행률을 반환한다.
+     */
     fun calculate(
         reviews: List<DailyReview>,
         durationWeeks: Int,

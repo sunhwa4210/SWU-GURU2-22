@@ -4,6 +4,10 @@ import com.example.hobbymate.model.HobbyProfile
 
 object RoadmapCurriculum {
 
+    /**
+     * [주차별 학습 주제 생성]
+     * 첫 주는 기초, 마지막 주는 목표 점검, 중간 주는 단계별 응용 주제로 구성한다.
+     */
     fun theme(
         hobby: HobbyProfile,
         goal: String,
@@ -21,6 +25,10 @@ object RoadmapCurriculum {
         }
     }
 
+    /**
+     * [일차별 세션 제목 생성]
+     * 같은 주차 주제를 개념 학습·기본 연습·반복 실습 순서로 나눈다.
+     */
     fun sessionTitle(theme: String, dayNumber: Int): String =
         when (dayNumber) {
             1 -> "$theme 개념 익히기"

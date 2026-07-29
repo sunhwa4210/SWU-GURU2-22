@@ -1,5 +1,9 @@
 import { generateGuide } from "../../lib/openai-service.mjs";
 
+/**
+ * [로드맵 생성 API]
+ * POST 요청의 프롬프트를 서비스 계층에 전달하고 주차별 로드맵을 응답한다.
+ */
 export default async function handler(request, response) {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");

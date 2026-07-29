@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
 
+/**
+ * [로컬 HTTP 서버]
+ * 로컬 개발·자체 호스팅 환경에서 Vercel API와 동일한 요청 경로를 처리한다.
+ */
 const port = Number.parseInt(process.env.PORT ?? "8787", 10);
 const host = process.env.HOST ?? "0.0.0.0";
 const apiKey = process.env.OPENAI_API_KEY ?? "";
@@ -55,6 +59,10 @@ createServer(async (request, response) => {
   console.log(`HobbyMate analysis server: http://${host}:${port}`);
 });
 
+/**
+ * [AI 로드맵 생성]
+ * 사용자의 목표가 담긴 프롬프트를 OpenAI에 전달하고 주차별 로드맵을 반환한다.
+ */
 async function generateGuide(input) {
   return requestOpenAi({
     model,
@@ -97,6 +105,10 @@ async function generateGuide(input) {
   });
 }
 
+/**
+ * [영상 실습 체크리스트 생성]
+ * 영상 메타데이터와 썸네일을 분석해 사용자가 따라 할 단계별 체크리스트를 만든다.
+ */
 async function analyze(video) {
   const prompt = [
     `취미: ${video.hobbyName}`,
@@ -162,6 +174,10 @@ async function analyze(video) {
   return JSON.parse(output);
 }
 
+/**
+ * [OpenAI API 호출]
+ * 공통 인증 헤더를 추가하고 OpenAI 오류를 앱에서 처리할 수 있는 HTTP 오류로 변환한다.
+ */
 async function requestOpenAi(payload) {
   const result = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -180,6 +196,10 @@ async function requestOpenAi(payload) {
   return body;
 }
 
+/**
+ * [영상 분석 입력 검증]
+ * 체크리스트 생성에 필요한 영상·취미 정보가 모두 들어왔는지 확인한다.
+ */
 function validateVideoRequest(body) {
   const required = [
     "videoId",
@@ -196,6 +216,10 @@ function validateVideoRequest(body) {
   }
 }
 
+/**
+ * [로드맵 입력 검증]
+ * 로드맵 생성에 사용할 프롬프트가 비어 있지 않은지 확인한다.
+ */
 function validateGuideRequest(body) {
   if (!body || typeof body.input !== "string" || !body.input.trim()) {
     const error = new Error("로드맵 생성 요청값을 확인해 주세요.");
@@ -204,6 +228,10 @@ function validateGuideRequest(body) {
   }
 }
 
+/**
+ * [JSON 요청 본문 읽기]
+ * 요청 스트림을 JSON으로 변환하며 128KB를 넘는 본문은 차단한다.
+ */
 async function readJsonBody(request) {
   const chunks = [];
   let size = 0;
@@ -219,6 +247,10 @@ async function readJsonBody(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+/**
+ * [JSON 응답 전송]
+ * 상태 코드와 캐시 방지 헤더를 포함한 공통 JSON 응답을 보낸다.
+ */
 function sendJson(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",

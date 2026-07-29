@@ -21,6 +21,10 @@ class RoadmapViewModel @Inject constructor(
     private var observeJob: Job? = null
     private var observedHobbyId: String? = null
 
+    /**
+     * [취미별 리뷰 관찰]
+     * 선택한 취미의 일일 리뷰 Flow를 구독하고 로드맵 화면 상태를 최신으로 유지한다.
+     */
     fun observe(hobbyId: String) {
         if (observedHobbyId == hobbyId) return
         observedHobbyId = hobbyId
