@@ -31,6 +31,20 @@ test("health reports authentication configuration", async () => {
   assert.equal(JSON.parse(response.body).authenticationConfigured, true);
 });
 
+test("root renders the service landing page", async () => {
+  const response = responseRecorder();
+
+  await handleRequest(
+    { method: "GET", url: "/", headers: {} },
+    response,
+  );
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers["Content-Type"], /^text\/html/);
+  assert.match(response.body, /HobbyMate API/);
+  assert.match(response.body, /서비스 정상 운영 중/);
+});
+
 test("protected routes reject requests without the proxy token", async () => {
   const response = responseRecorder();
 

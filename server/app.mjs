@@ -3,6 +3,9 @@ const model = process.env.OPENAI_MODEL ?? "gpt-5.4-mini";
 const proxyToken = process.env.HOBBYMATE_PROXY_TOKEN ?? "";
 
 export default async function handleRequest(request, response) {
+  if (request.method === "GET" && request.url === "/") {
+    return sendHtml(response, 200, landingPage);
+  }
   if (request.method === "GET" && request.url === "/health") {
     return sendJson(response, 200, {
       ok: true,
@@ -211,3 +214,95 @@ function sendJson(response, status, body) {
   });
   response.end(JSON.stringify(body));
 }
+
+function sendHtml(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "public, max-age=300",
+    "X-Content-Type-Options": "nosniff",
+  });
+  response.end(body);
+}
+
+const landingPage = `<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HobbyMate API</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #fffaf8;
+        color: #2d2827;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      main {
+        width: min(100%, 560px);
+        padding: 48px;
+        border: 1px solid #f0ded9;
+        border-radius: 28px;
+        background: white;
+        box-shadow: 0 24px 70px rgba(85, 53, 45, 0.1);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #fff0ed;
+        color: #d84e46;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #35a66f;
+        box-shadow: 0 0 0 4px #dff5e9;
+      }
+      h1 {
+        margin: 24px 0 12px;
+        font-size: clamp(32px, 8vw, 48px);
+        letter-spacing: -0.04em;
+      }
+      p {
+        margin: 0;
+        color: #746b68;
+        font-size: 17px;
+        line-height: 1.7;
+      }
+      a {
+        display: inline-block;
+        margin-top: 28px;
+        padding: 13px 18px;
+        border-radius: 14px;
+        background: #ff655f;
+        color: white;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      @media (max-width: 520px) {
+        main { padding: 34px 26px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="badge"><span class="dot"></span>서비스 정상 운영 중</span>
+      <h1>HobbyMate API</h1>
+      <p>HobbyMate 앱의 맞춤형 취미 로드맵과 영상 학습 가이드를 제공하는 운영 서버입니다.</p>
+      <a href="/health">서버 상태 확인</a>
+    </main>
+  </body>
+</html>`;
