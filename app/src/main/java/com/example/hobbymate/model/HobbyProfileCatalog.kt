@@ -54,6 +54,8 @@ object HobbyProfileCatalog {
     fun get(hobbyId: String): HobbyProfile =
         profiles[hobbyId] ?: profiles.getValue(DEFAULT_HOBBY_ID)
 
+    fun find(hobbyId: String): HobbyProfile? = profiles[hobbyId]
+
     fun all(): List<HobbyProfile> = profiles.values.toList()
 
     fun categoryLabel(hobbyId: String): String = when (hobbyId) {

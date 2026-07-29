@@ -21,7 +21,7 @@ object HobbyProfileRecommendationCalculator {
         .sortedByDescending { it.second }
         .take(limit)
 
-    private fun vectorFor(hobbyId: String): UserPreference = when (hobbyId) {
+    fun vectorFor(hobbyId: String): UserPreference = when (hobbyId) {
         "running" -> UserPreference(1.0, 0.4, 1.0, 0.3, 0.1)
         "fitness" -> UserPreference(0.1, 0.4, 1.0, 0.6, 0.2)
         "pilates" -> UserPreference(0.1, 0.6, 0.6, 0.7, 0.3)

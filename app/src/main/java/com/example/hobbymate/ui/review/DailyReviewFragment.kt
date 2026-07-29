@@ -51,7 +51,12 @@ class DailyReviewFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.buttonBack.text = ""
+        binding.buttonHome.text = ""
+        binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
+        binding.buttonHome.setOnClickListener { navigateHome() }
         renderActivitySummary()
+        renderStoredReview()
         savedInstanceState
             ?.getString(STATE_PHOTO_URI)
             ?.let(Uri::parse)
@@ -111,6 +116,19 @@ class DailyReviewFragment : Fragment() {
             R.string.carry_over_dynamic_hint,
             incompleteSteps,
         )
+    }
+
+    private fun renderStoredReview() {
+        binding.editReview.setText(arguments?.getString(ARG_NOTE).orEmpty())
+        binding.editHardPart.setText(arguments?.getString(ARG_HARD_PART).orEmpty())
+        val satisfaction = arguments?.getInt(ARG_SATISFACTION, 0) ?: 0
+        if (satisfaction > 0) {
+            binding.ratingSatisfaction.rating = satisfaction.toFloat()
+        }
+        arguments?.getString(ARG_IMAGE_URI)
+            ?.takeIf(String::isNotBlank)
+            ?.let(Uri::parse)
+            ?.let(::renderSelectedPhoto)
     }
 
     private fun setupPhotoPicker() {
@@ -178,7 +196,7 @@ class DailyReviewFragment : Fragment() {
             ?: 0
         viewModel.saveDailyReview(
             DailyReview(
-                sessionId = arguments?.getLong(ARG_SESSION_ID, 1L) ?: 1L,
+                sessionId = arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
                 hobbyId = arguments?.getString(ARG_HOBBY_ID)
                     ?: DEFAULT_HOBBY_ID,
                 weekNumber = arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
@@ -237,6 +255,12 @@ class DailyReviewFragment : Fragment() {
         }
     }
 
+    private fun navigateHome() {
+        if (!findNavController().popBackStack(R.id.homeFragment, false)) {
+            findNavController().navigate(R.id.homeFragment)
+        }
+    }
+
     override fun onDestroyView() {
         if (_binding != null) {
             Glide.with(this).clear(binding.imageReviewPhoto)
@@ -255,6 +279,10 @@ class DailyReviewFragment : Fragment() {
         const val ARG_HOBBY_ID = "hobbyId"
         const val ARG_WEEK_NUMBER = "weekNumber"
         const val ARG_SESSIONS_PER_WEEK = "sessionsPerWeek"
+        const val ARG_NOTE = "note"
+        const val ARG_HARD_PART = "hardPart"
+        const val ARG_SATISFACTION = "satisfaction"
+        const val ARG_IMAGE_URI = "imageUri"
         const val STATE_PHOTO_URI = "selectedPhotoUri"
         const val DATE_PATTERN = "yyyy.MM.dd"
         const val DEFAULT_HOBBY_ID = "climbing"

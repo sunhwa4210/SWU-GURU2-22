@@ -22,6 +22,33 @@
             android:paddingEnd="17dp"
             android:paddingBottom="28dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonBack"
+                    style="@style/Widget.HobbyMate.TopIconButton"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="뒤로 가기"
+                    android:text=""
+                    app:icon="@drawable/ic_arrow_back" />
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonHome"
+                    style="@style/Widget.HobbyMate.TopIconButton"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="홈으로 가기"
+                    android:text=""
+                    app:icon="@drawable/ic_home" />
+            </LinearLayout>
+
             <TextView
                 style="@style/TextAppearance.HobbyMate.Section"
                 android:layout_width="match_parent"
@@ -96,7 +123,6 @@
                     android:inputType="textCapSentences"
                     android:maxLength="80"
                     android:paddingHorizontal="17dp"
-                    android:text="@string/sample_goal"
                     android:textColor="@color/on_background"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -115,7 +141,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="11dp"
-                android:hint="@string/duration_hint"
+                android:hint="예: 8"
                 app:suffixText="@string/week_suffix">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -127,7 +153,6 @@
                     android:inputType="number"
                     android:maxLength="2"
                     android:paddingHorizontal="17dp"
-                    android:text="12"
                     android:textColor="@color/on_background"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -254,7 +279,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="맞춤 12주 커리큘럼을 만들고 있어요"
+            android:text="맞춤 커리큘럼을 만들고 있어요"
             android:textColor="@color/on_surface_variant"
             android:textSize="15sp" />
     </LinearLayout>

@@ -26,11 +26,14 @@ class HobbyRepository @Inject constructor(
     private fun HobbyEntity.toModel() = Hobby(
         id = id,
         name = name,
+        categoryLabel = category,
         category = runCatching { HobbyCategory.valueOf(category) }.getOrDefault(HobbyCategory.ETC),
         description = description,
         estimatedCost = estimatedCost,
         difficulty = difficulty,
         supplies = supplies.split("|").filter(String::isNotBlank),
+        locations = locations.split("|").filter(String::isNotBlank),
+        targetTags = targetTags.split("|").filter(String::isNotBlank),
         preferenceVector = UserPreference(
             environmentScore,
             socialScore,

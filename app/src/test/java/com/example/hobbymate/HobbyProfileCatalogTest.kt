@@ -1,6 +1,7 @@
 package com.example.hobbymate
 
 import com.example.hobbymate.model.HobbyProfileCatalog
+import com.example.hobbymate.model.fallbackHobby
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,5 +22,12 @@ class HobbyProfileCatalogTest {
             HobbyProfileCatalog.DEFAULT_HOBBY_ID,
             HobbyProfileCatalog.get("unknown").id,
         )
+    }
+
+    @Test
+    fun `새 카탈로그 id는 다른 취미로 치환하지 않는다`() {
+        val hobby = fallbackHobby("hobby_39")
+
+        assertEquals("hobby_39", hobby.id)
     }
 }

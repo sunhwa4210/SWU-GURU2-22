@@ -1,16 +1,14 @@
 package com.example.hobbymate.logic
 
-import com.example.hobbymate.model.HobbyProfile
-
 object RoadmapCurriculum {
 
     fun theme(
-        hobby: HobbyProfile,
+        hobbyName: String,
         goal: String,
         weekNumber: Int,
         totalWeeks: Int,
     ): String = when {
-        weekNumber <= 1 -> "${hobby.displayName} 준비와 핵심 기초 익히기"
+        weekNumber <= 1 -> "$hobbyName 준비와 핵심 기초 익히기"
         weekNumber >= totalWeeks -> "$goal 최종 점검하기"
         else -> {
             val phaseIndex = (

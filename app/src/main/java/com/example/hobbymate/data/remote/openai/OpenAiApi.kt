@@ -7,7 +7,7 @@ import retrofit2.http.POST
 
 interface OpenAiApi {
 
-    @POST("v1/responses")
+    @POST("v1/generate-guide")
     suspend fun generateGuide(
         @Body request: GuideGenerationRequestDto,
     ): GuideGenerationResponseDto

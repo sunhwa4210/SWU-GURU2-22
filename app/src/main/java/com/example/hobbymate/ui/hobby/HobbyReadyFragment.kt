@@ -9,13 +9,16 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.lifecycleScope
 import com.example.hobbymate.R
 import com.example.hobbymate.data.local.SelectedHobbyStore
 import com.example.hobbymate.databinding.FragmentHobbyReadyBinding
-import com.example.hobbymate.model.HobbyProfileCatalog
+import com.example.hobbymate.data.repository.CatalogRepository
+import com.example.hobbymate.model.Hobby
 import com.example.hobbymate.ui.common.renderHobbyIcon
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class HobbyReadyFragment : Fragment() {
@@ -25,6 +28,8 @@ class HobbyReadyFragment : Fragment() {
 
     @Inject
     lateinit var selectedHobbyStore: SelectedHobbyStore
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,7 +46,10 @@ class HobbyReadyFragment : Fragment() {
             ?.toList()
             .orEmpty()
             .ifEmpty { selectedHobbyStore.getAll() }
-        renderSelectedHobbies(selectedIds)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val selected = catalogRepository.hobbies().filter { it.id in selectedIds }
+            renderSelectedHobbies(selected)
+        }
         binding.buttonCreateGuide.setOnClickListener {
             findNavController().navigate(
                 R.id.action_hobbyReadyFragment_to_homeFragment,
@@ -49,10 +57,9 @@ class HobbyReadyFragment : Fragment() {
         }
     }
 
-    private fun renderSelectedHobbies(hobbyIds: List<String>) {
+    private fun renderSelectedHobbies(hobbies: List<Hobby>) {
         binding.selectedHobbyContainer.removeAllViews()
-        hobbyIds.forEachIndexed { index, hobbyId ->
-            val profile = HobbyProfileCatalog.get(hobbyId)
+        hobbies.forEachIndexed { index, hobby ->
             binding.selectedHobbyContainer.addView(
                 LinearLayout(requireContext()).apply {
                     gravity = android.view.Gravity.CENTER
@@ -69,13 +76,13 @@ class HobbyReadyFragment : Fragment() {
                         TextView(requireContext()).apply {
                             gravity = android.view.Gravity.CENTER
                             textSize = 20f
-                            renderHobbyIcon(profile)
+                            renderHobbyIcon(hobby)
                         },
                         LinearLayout.LayoutParams(dp(42), dp(42)),
                     )
                     addView(
                         TextView(requireContext()).apply {
-                            text = profile.displayName
+                            text = hobby.name
                             setTextColor(
                                 ContextCompat.getColor(
                                     requireContext(),

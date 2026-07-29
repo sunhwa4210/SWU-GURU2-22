@@ -26,7 +26,8 @@ plugins {
 
 android {
     namespace = "com.example.hobbymate"
-    compileSdk = 35
+    compileSdk = 36
+    buildToolsVersion = "36.1.0"
 
     defaultConfig {
         applicationId = "com.example.hobbymate"

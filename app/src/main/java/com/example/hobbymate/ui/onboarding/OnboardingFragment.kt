@@ -7,75 +7,37 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
 import androidx.navigation.fragment.findNavController
+import androidx.lifecycle.lifecycleScope
 import com.example.hobbymate.R
+import com.example.hobbymate.data.repository.CatalogRepository
+import com.example.hobbymate.data.repository.UserDataRepository
 import com.example.hobbymate.databinding.FragmentOnboardingBinding
+import com.example.hobbymate.model.PreferenceQuestion
+import com.example.hobbymate.model.UserPreference
 import com.google.android.material.card.MaterialCardView
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class OnboardingFragment : Fragment() {
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
+    @Inject
+    lateinit var userDataRepository: UserDataRepository
 
     private var _binding: FragmentOnboardingBinding? = null
     private val binding get() = checkNotNull(_binding)
     private var currentQuestion = 0
     private var selectedAnswers = IntArray(QUESTION_COUNT) { NEUTRAL_OPTION_INDEX }
+    private var isSaving = false
 
-    private val questions = listOf(
-        Question(
-            R.string.question_one,
-            listOf(
-                "무조건 실내가 좋아요",
-                "실내가 조금 더 편해요",
-                "상관없어요",
-                "야외가 조금 더 좋아요",
-                "무조건 밖에서 하고 싶어요",
-            ),
-        ),
-        Question(
-            R.string.question_two,
-            listOf(
-                "완전히 혼자가 좋아요",
-                "혼자가 좀 더 편해요",
-                "상관없어요",
-                "같이 하는 게 좋아요",
-                "무조건 사람들이랑 같이요",
-            ),
-        ),
-        Question(
-            R.string.question_three,
-            listOf(
-                "거의 안 움직이고 싶어요",
-                "가볍게 움직이는 정도요",
-                "적당히 움직이고 싶어요",
-                "활발하게 움직이고 싶어요",
-                "땀 흠뻑 흘리고 싶어요",
-            ),
-        ),
-        Question(
-            R.string.question_four,
-            listOf(
-                "최소한만 쓰고 싶어요",
-                "저렴하면 좋겠어요",
-                "상관없어요",
-                "어느 정도는 투자할 수 있어요",
-                "비용은 신경 안 써요",
-            ),
-        ),
-        Question(
-            R.string.question_five,
-            listOf(
-                "정해진 순서대로 차근차근이요",
-                "커리큘럼은 있되 유연하게요",
-                "상관없어요",
-                "자유롭게 창작 위주로요",
-                "완전히 제 마음대로요",
-            ),
-        ),
-    )
+    private var questions: List<PreferenceQuestion> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -91,7 +53,10 @@ class OnboardingFragment : Fragment() {
         selectedAnswers = savedInstanceState
             ?.getIntArray(KEY_SELECTED_ANSWERS)
             ?: IntArray(QUESTION_COUNT) { NEUTRAL_OPTION_INDEX }
-        renderQuestion()
+        viewLifecycleOwner.lifecycleScope.launch {
+            questions = catalogRepository.questions()
+            renderQuestion()
+        }
         binding.buttonSkip.setOnClickListener {
             findNavController().navigate(
                 R.id.action_onboardingFragment_to_hobbySelectFragment,
@@ -106,8 +71,9 @@ class OnboardingFragment : Fragment() {
     }
 
     private fun renderQuestion() {
+        if (questions.isEmpty()) return
         val question = questions[currentQuestion]
-        binding.textQuestion.setText(question.title)
+        binding.textQuestion.text = question.question
         binding.textStep.text = getString(
             R.string.step_format,
             currentQuestion + 1,
@@ -116,7 +82,7 @@ class OnboardingFragment : Fragment() {
 
         binding.optionsContainer.removeAllViews()
         question.options.forEachIndexed { index, option ->
-            binding.optionsContainer.addView(createOptionCard(option, index))
+            binding.optionsContainer.addView(createOptionCard(option.text, index))
         }
     }
 
@@ -166,18 +132,55 @@ class OnboardingFragment : Fragment() {
     }
 
     private fun moveNext(optionIndex: Int) {
+        if (isSaving) return
         selectedAnswers[currentQuestion] = optionIndex
         if (currentQuestion == questions.lastIndex) {
-            findNavController().navigate(
-                R.id.action_onboardingFragment_to_hobbyRecommendFragment,
-                bundleOf(
-                    ARG_ENVIRONMENT to normalizedAnswer(0),
-                    ARG_SOCIAL to normalizedAnswer(1),
-                    ARG_PHYSICAL to normalizedAnswer(2),
-                    ARG_BUDGET to normalizedAnswer(3),
-                    ARG_CREATIVITY to normalizedAnswer(4),
-                ),
+            val selectedWeights = selectedAnswers.mapIndexed { index, selectedIndex ->
+                questions[index].options[selectedIndex].weights
+            }
+            val preference = UserPreference(
+                environment = selectedWeights[0].environment,
+                social = (
+                    selectedWeights[1].social * SOCIAL_PRIMARY_WEIGHT +
+                        selectedWeights[4].social * SOCIAL_AUXILIARY_WEIGHT
+                    ).coerceIn(-1.0, 1.0),
+                physicalIntensity = selectedWeights[2].physicalIntensity,
+                budget = selectedWeights[3].budget,
+                structureCreativity = selectedWeights[4].structureCreativity,
             )
+            isSaving = true
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching {
+                    userDataRepository.saveOnboardingAnswers(
+                        optionIndices = selectedAnswers.toList(),
+                        tagScores = listOf(
+                            selectedWeights[0].environment,
+                            selectedWeights[1].social,
+                            selectedWeights[2].physicalIntensity,
+                            selectedWeights[3].budget,
+                            selectedWeights[4].structureCreativity,
+                        ),
+                    )
+                }.onSuccess {
+                    findNavController().navigate(
+                        R.id.action_onboardingFragment_to_hobbyRecommendFragment,
+                        bundleOf(
+                            ARG_ENVIRONMENT to preference.environment,
+                            ARG_SOCIAL to preference.social,
+                            ARG_PHYSICAL to preference.physicalIntensity,
+                            ARG_BUDGET to preference.budget,
+                            ARG_CREATIVITY to preference.structureCreativity,
+                        ),
+                    )
+                }.onFailure {
+                    isSaving = false
+                    Toast.makeText(
+                        requireContext(),
+                        "온보딩 결과를 저장하지 못했어요. 다시 시도해 주세요.",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
         } else {
             currentQuestion += 1
             renderQuestion()
@@ -210,18 +213,10 @@ class OnboardingFragment : Fragment() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun normalizedAnswer(index: Int): Double =
-        selectedAnswers[index].toDouble() / LAST_OPTION_INDEX
-
     override fun onDestroyView() {
         _binding = null
         super.onDestroyView()
     }
-
-    private data class Question(
-        val title: Int,
-        val options: List<String>,
-    )
 
     private companion object {
         const val KEY_QUESTION_INDEX = "question_index"
@@ -233,6 +228,7 @@ class OnboardingFragment : Fragment() {
         const val ARG_CREATIVITY = "preferenceCreativity"
         const val QUESTION_COUNT = 5
         const val NEUTRAL_OPTION_INDEX = 2
-        const val LAST_OPTION_INDEX = 4.0
+        const val SOCIAL_PRIMARY_WEIGHT = 0.8
+        const val SOCIAL_AUXILIARY_WEIGHT = 0.2
     }
 }

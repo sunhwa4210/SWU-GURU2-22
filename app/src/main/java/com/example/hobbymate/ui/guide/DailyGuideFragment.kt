@@ -21,13 +21,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.hobbymate.R
+import com.example.hobbymate.data.repository.CatalogRepository
 import com.example.hobbymate.databinding.FragmentDailyGuideBinding
 import com.example.hobbymate.databinding.ItemGuideChecklistStepBinding
-import com.example.hobbymate.model.HobbyProfileCatalog
 import com.example.hobbymate.model.VideoAnalysisRequest
 import com.example.hobbymate.model.VideoChecklistStep
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class DailyGuideFragment : Fragment() {
@@ -36,6 +37,9 @@ class DailyGuideFragment : Fragment() {
     private val binding get() = checkNotNull(_binding)
     private val viewModel by viewModels<DailyGuideViewModel>()
     private lateinit var analysisRequest: VideoAnalysisRequest
+
+    @Inject
+    lateinit var catalogRepository: CatalogRepository
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -47,34 +51,50 @@ class DailyGuideFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.buttonBack.text = ""
+        binding.buttonHome.text = ""
+        binding.buttonBack.setOnClickListener { findNavController().navigateUp() }
+        binding.buttonHome.setOnClickListener { navigateHome() }
         val videoId = arguments?.getString(ARG_VIDEO_ID).orEmpty()
         val videoTitle = arguments?.getString(ARG_VIDEO_TITLE).orEmpty()
         val thumbnailUrl = arguments?.getString(ARG_VIDEO_THUMBNAIL_URL).orEmpty()
         val hobbyId = arguments?.getString(ARG_HOBBY_ID).orEmpty()
-            .ifBlank { HobbyProfileCatalog.DEFAULT_HOBBY_ID }
-        val hobby = HobbyProfileCatalog.get(hobbyId)
+            .ifBlank { DEFAULT_HOBBY_ID }
+        viewModel.setPersistenceContext(
+            videoId = videoId,
+            hobbyId = hobbyId,
+            weekNumber = arguments?.getInt(ARG_WEEK_NUMBER, 1) ?: 1,
+            sessionId = arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
+        )
         val displayVideoTitle = videoTitle.asPlainText()
 
         binding.textSelectedVideoTitle.isVisible = videoTitle.isNotBlank()
         binding.textSelectedVideoTitle.text = displayVideoTitle
-        binding.textDailyActivityTitle.text = getString(
-            R.string.daily_activity_title_format,
-            hobby.displayName,
-        )
-        analysisRequest = VideoAnalysisRequest(
-            videoId = videoId,
-            title = displayVideoTitle,
-            description = arguments?.getString(ARG_VIDEO_DESCRIPTION).orEmpty(),
-            thumbnailUrl = thumbnailUrl,
-            channelName = arguments?.getString(ARG_VIDEO_CHANNEL).orEmpty(),
-            hobbyName = hobby.displayName,
-            goal = arguments?.getString(ARG_HOBBY_GOAL).orEmpty()
-                .ifBlank { hobby.sampleGoal },
-        )
         setupYouTubePlayer(videoId)
         observeAnalysis()
-        binding.buttonRetryAnalysis.setOnClickListener {
-            viewModel.analyze(analysisRequest, force = true)
+        binding.buttonRetryAnalysis.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            val hobby = catalogRepository.hobby(hobbyId)
+            val hobbyName = hobby?.name ?: hobbyId
+            binding.textDailyActivityTitle.text = getString(
+                R.string.daily_activity_title_format,
+                hobbyName,
+            )
+            analysisRequest = VideoAnalysisRequest(
+                videoId = videoId,
+                title = displayVideoTitle,
+                description = arguments?.getString(ARG_VIDEO_DESCRIPTION).orEmpty(),
+                thumbnailUrl = thumbnailUrl,
+                channelName = arguments?.getString(ARG_VIDEO_CHANNEL).orEmpty(),
+                hobbyName = hobbyName,
+                goal = arguments?.getString(ARG_HOBBY_GOAL).orEmpty()
+                    .ifBlank { "${hobbyName} 기초 익히기" },
+            )
+            binding.buttonRetryAnalysis.isEnabled = true
+            binding.buttonRetryAnalysis.setOnClickListener {
+                viewModel.analyze(analysisRequest, force = true)
+            }
+            viewModel.analyze(analysisRequest)
         }
         binding.buttonCompleteSession.setOnClickListener {
             val state = viewModel.uiState.value
@@ -86,7 +106,10 @@ class DailyGuideFragment : Fragment() {
             findNavController().navigate(
                 R.id.action_dailyGuideFragment_to_dailyReviewFragment,
                 Bundle().apply {
-                    putLong(ARG_SESSION_ID, 1L)
+                    putLong(
+                        ARG_SESSION_ID,
+                        arguments?.getLong(ARG_SESSION_ID, 0L) ?: 0L,
+                    )
                     putString(ARG_REVIEW_TITLE, checklist.title)
                     putInt(ARG_ACTUAL_MINUTES, viewModel.actualMinutes())
                     putInt(ARG_COMPLETED_STEPS, state.completedStepCount)
@@ -95,7 +118,7 @@ class DailyGuideFragment : Fragment() {
                     putString(
                         ARG_HOBBY_ID,
                         arguments?.getString(ARG_HOBBY_ID)
-                            ?: HobbyProfileCatalog.DEFAULT_HOBBY_ID,
+                            ?: DEFAULT_HOBBY_ID,
                     )
                     putInt(
                         ARG_WEEK_NUMBER,
@@ -108,7 +131,6 @@ class DailyGuideFragment : Fragment() {
                 },
             )
         }
-        viewModel.analyze(analysisRequest)
     }
 
     private fun observeAnalysis() {
@@ -216,6 +238,12 @@ class DailyGuideFragment : Fragment() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun navigateHome() {
+        if (!findNavController().popBackStack(R.id.homeFragment, false)) {
+            findNavController().navigate(R.id.homeFragment)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupYouTubePlayer(videoId: String) {
@@ -339,6 +367,7 @@ class DailyGuideFragment : Fragment() {
         const val ARG_CURRENT_STAGE = "currentStage"
         const val ARG_WEEK_NUMBER = "weekNumber"
         const val ARG_SESSIONS_PER_WEEK = "sessionsPerWeek"
+        const val DEFAULT_HOBBY_ID = "climbing"
         const val PLAYER_ORIGIN = "https://hobbymate.app"
         val VIDEO_ID_PATTERN = Regex("^[A-Za-z0-9_-]{11}$")
     }

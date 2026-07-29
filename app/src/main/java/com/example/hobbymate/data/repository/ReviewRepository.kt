@@ -45,6 +45,11 @@ class ReviewRepository @Inject constructor(
             reviews.map { it.toModel() }
         }
 
+    fun observeEveryDailyReview(): Flow<List<DailyReview>> =
+        reviewDao.observeEveryDailyReview().map { reviews ->
+            reviews.map { it.toModel() }
+        }
+
     private fun DailyReviewEntity.toModel() = DailyReview(
         sessionId = sessionId,
         hobbyId = hobbyId,

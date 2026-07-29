@@ -5,10 +5,28 @@ import androidx.annotation.DrawableRes
 import com.example.hobbymate.R
 import com.example.hobbymate.model.HobbyIconStyle
 import com.example.hobbymate.model.HobbyProfile
+import com.example.hobbymate.model.Hobby
 
 fun TextView.renderHobbyIcon(profile: HobbyProfile) {
     text = profile.icon
     setBackgroundResource(profile.iconStyle.backgroundRes)
+}
+
+fun TextView.renderHobbyIcon(hobby: Hobby) {
+    val style = when (hobby.categoryLabel) {
+        "운동/피트니스" -> HobbyIconStyle.RUNNING
+        "음악" -> HobbyIconStyle.MUSIC
+        "미술/공예" -> HobbyIconStyle.ART
+        "요리/베이킹" -> HobbyIconStyle.COOKING
+        "사진/영상" -> HobbyIconStyle.PHOTOGRAPHY
+        "글쓰기/독서" -> HobbyIconStyle.READING
+        "댄스/퍼포먼스" -> HobbyIconStyle.DANCE
+        "홈/라이프스타일" -> HobbyIconStyle.PLANT
+        "웰니스/마인드" -> HobbyIconStyle.YOGA
+        else -> HobbyIconStyle.TRAVEL
+    }
+    text = style.emoji
+    setBackgroundResource(style.backgroundRes)
 }
 
 @get:DrawableRes
